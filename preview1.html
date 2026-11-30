@@ -2898,6 +2898,10 @@ button.ev-day{width:100%;background:none;border:none;font:inherit;color:inherit;
 .ev-res-none{margin-bottom:14px}
 .ev-rules{margin:10px 4px 14px;color:var(--ink2)}
 .ev-rules b{color:var(--ink);font-weight:600}
+
+/* C-20261129-a · Money: the add button sits beside the title, the summary line runs the full width under both */
+.ui-mhead{flex-wrap:wrap;align-items:center}
+.ui-mhead>.ui-roomkey{flex:0 0 100%;margin-top:2px}
 </style>
 </head>
 <body>
@@ -5676,7 +5680,9 @@ function renderPurseBody(compact){
   </div>`;
   const maxAbsPnl=Math.max(...purseData.map(p=>Math.abs(p.pnl)),1);
   h+=`<div class="ui-list"${compact?'':' style="margin-top:14px"'}>`;
-  purseData.forEach((p,i)=>{
+  // On the Money page a member with nothing recorded is left out: a row of "0 events · —"
+  // that opens "Nothing recorded" says nothing.
+  (compact?purseData.filter(p=>p.events||p.history.length):purseData).forEach((p,i)=>{
     const isProfit=p.pnl>=0;
     const pct=maxAbsPnl>0?Math.round(Math.abs(p.pnl)/maxAbsPnl*100):0;
     const key=p.name.replace(/ /g,'_');
@@ -7591,7 +7597,7 @@ function lpMigrateLisbonCards(){
 // Club 2.1: five rooms — Home · League · Money · Me on the bar, and the green Play.
 // No menu: everything has a labelled home in one of the five (see rooms.js).
 // ═══════════════════════════════════════════════════════════════════════════
-const UI_BUILD='C-20261123-c · Club 3 · events: day-of safety nets (link, cap, contests, postings), scoring rules, the finished result';
+const UI_BUILD='C-20261129-a · Club 3 · Money says one thing: one summary line, no All square card, Buy-in or winnings';
 var UI_MENU=false, UI_FROM='home', UI_ME=null, UI_PID_LAST=null;
 try{ UI_ME=CLUB_GET('club_me_v1')||null; }catch(e){ UI_ME=null; }
 V='home';   // the app now opens on Home
@@ -10082,7 +10088,7 @@ function renderLeague(R){
     ${row("UI_GO('league','crown')",'crown','The Crown',crownSub)}
     ${row("UI_GO('league','h2h')",'rank','Head to head','Everyone’s record against everyone')}
     ${row("UI_GO('league','honours')",'trophy','Records','Awards, records, champions')}
-    ${row("UI_GO('money')",'purse','Money',uiMoneyKey())}
+    ${row("UI_GO('money')",'purse','Money',uiMoneySum())}
   </div>`;
   return h;
 }
@@ -10265,6 +10271,23 @@ function uiMoneyKey(M){
   if(M.pays.length) return `${uiPl(M.pays.length,'payment')} to settle`;
   return 'All square';
 }
+// C-20261129-a: the line under Money's title sums up the whole page in one sentence: what's
+// owed for games (or that games are all square), then where you stand on trips and the Crown,
+// each in its own currency, never added together.
+function uiMoneySum(M){
+  M=M||uiMoneyOpen();
+  if(!UI_MEP()) return uiMoneyKey(M);
+  const mine=M.pnl[UI_ME]||0, P=[];
+  const up=(v,f)=>v>0?`you’re up ${f(v)}`:`you’re down ${f(Math.abs(v))}`;
+  let games=mine>0?`You’re owed ${uiMoneyStr(mine)} for games`:mine<0?`You owe ${uiMoneyStr(mine)} for games`
+    :M.pays.length?`${uiPl(M.pays.length,'payment')} to settle for games`:'games all square';
+  let me=null; try{ me=calcPurse().find(x=>x.id===UI_ME); }catch(e){}
+  if(me&&me.pnl) P.push(`Trips: ${up(me.pnl,fmtCurrency)}`);
+  let cr=null; try{ cr=uiCrownMine(); }catch(e){}
+  if(cr&&cr.pnl) P.push(`Crown: ${up(cr.pnl,v=>cr.cur+(Math.round(v*100)/100))}`);
+  if(games!=='games all square') P.unshift(games); else P.push(P.length?games:'All square');
+  return P.join(' · ');
+}
 // Club 3 (8 Nov 2026): Money is one page, no tabs. What's owed now on top; under it the
 // history, one section per kind of money (games, the Crown, tournaments), each in its
 // own currency and never added together. Old addresses (ledger, purse, the chips)
@@ -10272,7 +10295,7 @@ function uiMoneyKey(M){
 var UI_MJUMP=null;
 function renderMoney(){
   const M=uiMoneyOpen();
-  let h=uiBack("UI_GO('league')",'League')+uiRoomHead('Money',uiMoneyKey(M),uiAdd('SET_PURSE(null)','Record'));
+  let h=uiBack("UI_GO('league')",'League')+`<div class="ui-pagehead ui-roomhead ui-mhead"><div class="ui-roomt"><div class="ui-h1">Money</div></div>${uiAdd('SET_PURSE(null)','Buy-in or winnings')}<div class="ui-roomkey">${uiMoneySum(M)}</div></div>`;
   h+=renderSettle(M)+renderMoneyHistory();
   if(UI_MJUMP){ const j=UI_MJUMP; UI_MJUMP=null;
     setTimeout(()=>{ try{ const e=document.getElementById('ui-m-'+j); if(e) e.scrollIntoView({block:'start'}); }catch(err){} },40); }
@@ -10280,9 +10303,8 @@ function renderMoney(){
 }
 function renderSettle(M){
   let h='';
-  if(!M.pays.length){
-    h+=`<div class="ui-card ui-pad ui-square"><b>All square.</b> Nobody owes anybody for the games you’ve played.${gmLedger().length?'':' Put a stake on a skins or a match and it lands here when the round is finished.'}</div>`;
-  }else{
+  // Nothing owed for games: the line under the title already says so, so no card.
+  if(M.pays.length){
     h+=`<div class="ui-card ui-pad gm-settle">
       <div class="gm-pays-h">${uiPl(M.pays.length,'payment')} settles everything</div>
       ${M.pays.map(x=>`<div class="gm-pay${x.from===UI_ME||x.to===UI_ME?' me':''}"><b>${uiFirst(x.from)}</b> pays <b>${uiFirst(x.to)}</b><span>${uiMoneyStr(x.amt)}</span></div>`).join('')}
@@ -10321,7 +10343,7 @@ function renderMoneyHistory(){
   if(uiCrownResults().length) h+=`<div class="ui-lbl ui-mlbl" id="ui-m-crown">The Crown<span>monthly stakes</span></div>`+uiCrownMoney();
   const pd=calcPurse(), tot=pd.reduce((s,p)=>s+p.totalEarned,0), ev=pd.reduce((s,p)=>s+p.events,0);
   h+=`<div class="ui-lbl ui-mlbl" id="ui-m-tournaments">Tournaments<span>${tot?`${fmtCurrency(tot)} won across ${ev===1?'1 entry':ev+' entries'}`:'buy-ins and prize money'}</span></div>`;
-  h+=tot||ev?renderPurseBody(true):`<div class="ui-crempty">Nothing recorded yet. Tap Record to add a buy-in or winnings.</div>`;
+  h+=tot||ev?renderPurseBody(true):`<div class="ui-crempty">Nothing recorded yet. Tap Buy-in or winnings to add one.</div>`;
   return h;
 }
 function uiCrownResults(){
