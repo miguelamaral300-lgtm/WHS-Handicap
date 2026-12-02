@@ -2902,6 +2902,80 @@ button.ev-day{width:100%;background:none;border:none;font:inherit;color:inherit;
 /* C-20261129-a · Money: the add button sits beside the title, the summary line runs the full width under both */
 .ui-mhead{flex-wrap:wrap;align-items:center}
 .ui-mhead>.ui-roomkey{flex:0 0 100%;margin-top:2px}
+
+/* ════════════════════════════════════════════════════════════════════════
+   WRAPPED (C-20261202-a) · a member's year as full-screen story cards.
+   One deliberate look in both themes: each card is its own golf colourway
+   (night green, pin-flag lime, fairway, London sky, bunker sand, clay).
+   ════════════════════════════════════════════════════════════════════════ */
+html.wr-lock,html.wr-lock body{overflow:hidden}
+.wr{position:fixed;inset:0;z-index:200;background:#08160E;color:#F4F7F2;display:flex;flex-direction:column;gap:12px;
+  padding:calc(env(safe-area-inset-top,0px) + 12px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 14px) max(16px,env(safe-area-inset-left,0px));
+  animation:wrIn .28s cubic-bezier(.2,.8,.2,1) both}
+@keyframes wrIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.wr>*{width:100%;max-width:440px;margin:0 auto}
+.wr-top{display:flex;align-items:center;gap:12px}
+.wr-bars{flex:1;display:flex;gap:4px}
+.wr-bars i{flex:1;height:3px;border-radius:2px;background:rgba(244,247,242,.22);overflow:hidden}
+.wr-bars i b{display:block;height:100%;width:0;background:#F4F7F2;transition:width .3s ease}
+.wr-bars i.seen b{width:100%}
+.wr-x{flex:0 0 36px;height:36px;border-radius:50%;border:none;background:rgba(244,247,242,.12);color:#F4F7F2;display:grid;place-items:center;cursor:pointer}
+.wr-x svg{width:16px;height:16px;stroke:currentColor;stroke-width:2.4;fill:none}
+.wr-deck{flex:1;min-height:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:18px;outline:none}
+.wr-deck::-webkit-scrollbar{display:none}
+.wr-card{flex:0 0 100%;min-width:0;scroll-snap-align:center;scroll-snap-stop:always;border-radius:18px;padding:26px 22px 24px;
+  display:flex;flex-direction:column;gap:12px;position:relative;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
+.wr-card>*{position:relative;z-index:1}
+.wr-eye{font-size:12px;font-weight:700;letter-spacing:0;text-transform:none;opacity:.75}
+.wr-h{font-weight:800;line-height:.95;letter-spacing:-0.013em;margin:0;text-wrap:balance;font-variant-numeric:tabular-nums;display:block}
+.wr-xl{font-size:clamp(60px,20vw,104px)}
+.wr-l{font-size:clamp(36px,11vw,56px)}
+.wr-m{font-size:clamp(28px,8vw,38px)}
+.wr-cover{font-size:clamp(46px,14vw,74px);overflow-wrap:anywhere}
+.wr-p{font-size:17px;line-height:1.45;margin:0;max-width:34ch}
+.wr-s{font-size:15px;line-height:1.45;opacity:.78;margin:0}
+.wr-grow{flex:1}
+.wr-lime{color:#D4F25C}
+.wr-pin{width:56px;height:74px}
+.wr-stats{display:flex;gap:18px;flex-wrap:wrap}
+.wr-stats div{display:flex;flex-direction:column}
+.wr-stats b{font-size:34px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.wr-stats span{font-size:13px;opacity:.7}
+.wr-arrow{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.wr-from{font-size:clamp(30px,9vw,42px);font-weight:600;opacity:.55;text-decoration:line-through;text-decoration-thickness:3px;font-variant-numeric:tabular-nums}
+.wr-list{display:flex;flex-direction:column;gap:9px;margin:0;padding:0;list-style:none}
+.wr-list li{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;padding:11px 14px;border-radius:14px;background:rgba(10,27,16,.08)}
+.wr-list li.on{outline:2px solid currentColor}
+.wr-list b{font-size:28px;font-weight:800;line-height:1;min-width:50px;font-variant-numeric:tabular-nums}
+.wr-list span{font-weight:600;font-size:15px;min-width:0}
+.wr-list small{display:block;font-weight:400;font-size:13px;opacity:.72;margin-top:2px}
+.wr-list i{font-style:normal;font-size:13px;font-weight:700;opacity:.7}
+.wr-stamps{display:flex;flex-wrap:wrap;gap:8px}
+.wr-stamps span{border:2px dashed rgba(10,27,16,.35);border-radius:12px;padding:7px 11px;font-size:15px;font-weight:600}
+.wr-spark{width:100%;max-width:100%;height:auto;display:block}
+.wr-spark .ln{fill:none;stroke:#0A1B10;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.wr-spark .ar{fill:rgba(10,27,16,.10)}
+.wr-spark circle{fill:#0A1B10}
+.wr-spark text{font:600 11px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;fill:#0A1B10}
+/* colourways */
+.wr-night{background:radial-gradient(120% 80% at 80% 0%,#145C34 0%,#0B2616 55%,#071209 100%);color:#F4F7F2}
+.wr-flag{background:#D4F25C;color:#0A1B10}
+.wr-fair{background:#0F7A40;color:#F4F7F2}
+.wr-sky{background:#BFE3F5;color:#0A1B10}
+.wr-bunker{background:#F1D9A6;color:#0A1B10}
+.wr-clay{background:#F08A5D;color:#0A1B10}
+.wr-night .wr-list li,.wr-fair .wr-list li{background:rgba(255,255,255,.09)}
+.wr-dots::after{content:"";position:absolute;right:-70px;bottom:-70px;width:250px;height:250px;border-radius:50%;z-index:0;pointer-events:none;
+  background:radial-gradient(circle,rgba(0,0,0,.09) 5px,transparent 6px) 0 0/22px 22px}
+.wr-night.wr-dots::after,.wr-fair.wr-dots::after{background:radial-gradient(circle,rgba(255,255,255,.07) 5px,transparent 6px) 0 0/22px 22px}
+.wr-nav{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.wr-nav button{font:600 15px var(--font);color:#F4F7F2;background:rgba(244,247,242,.12);border:none;border-radius:999px;height:44px;padding:0 18px;cursor:pointer}
+.wr-nav button:disabled{opacity:.35;cursor:default}
+.wr-nav span{font-size:13px;color:rgba(244,247,242,.62)}
+.wr-x:focus-visible,.wr-nav button:focus-visible,.wr-deck:focus-visible{outline:2px solid #D4F25C;outline-offset:3px}
+.wr-pl{margin:0 0 14px}
+@media (prefers-reduced-motion:reduce){.wr{animation:none}}
+@media (min-width:1024px){.wr{left:0}}
 </style>
 </head>
 <body>
@@ -5414,6 +5488,7 @@ function render(){
   if(MOD==='playpick') h+=renderPlayPick();
   if(MOD==='evgroup') h+=renderEvGroup();
   if(MOD==='evctp') h+=renderEvCtp();
+  if(MOD==='wrapped') h+=renderWrapped();
   if(UI_DONE&&!MOD) h+=renderPosted();
   if(MOD!=='course') UI_NC=null;
   if(MOD!=='upcoming') EV_EDIT=null;
@@ -5439,10 +5514,13 @@ function render(){
   // A score arriving from another phone repaints the page. If a sheet is open,
   // keep the reader exactly where they were in it.
   const _ks={}; ['lbBoardB','lbGameB','lbPastB'].forEach(id=>{ const e=document.getElementById(id); if(e) _ks[id]=e.scrollTop; });
+  const _wr=document.getElementById('wrDeck'), _wrx=_wr?_wr.scrollLeft:null;   // Wrapped keeps its card through a repaint
 
   root.innerHTML=h;
 
   Object.keys(_ks).forEach(id=>{ const e=document.getElementById(id); if(e) e.scrollTop=_ks[id]; });
+  if(_wrx!=null){ const e=document.getElementById('wrDeck'); if(e){ e.scrollLeft=_wrx; try{ wrPaint(); }catch(err){} } }
+  document.documentElement.classList.toggle('wr-lock', MOD==='wrapped');
   document.documentElement.classList.toggle('lb-lock', !!LB_OPEN && !!root.querySelector('.lb-sheet.open'));
 
   if(keep){
@@ -5549,7 +5627,8 @@ function renderPlayerDetail(p){
     <div class="ui-phead"><span class="ui-av g lg">${uiInit(p.name)}</span>
       <div class="ui-pheadt"><div class="ui-h1">${p.name}${p.id===UI_ME?' <span class="ui-pill">you</span>':''}</div>
       <div class="ui-s">${home?home+' · ':''}${st.valid} round${st.valid===1?'':'s'}</div></div></div>`;
-  return h+uiPlayerOverview(p)+renderPlayerGame(p,st);
+  const wr=wrSign(p,p.id===UI_ME);   // December and January: their year, Wrapped
+  return h+(wr?`<div class="ui-signs wr-pl">${wr}</div>`:'')+uiPlayerOverview(p)+renderPlayerGame(p,st);
 }
 
 // ── The foot of a player's page (was the Stats tab): personal bests, then most played ──
@@ -7597,7 +7676,7 @@ function lpMigrateLisbonCards(){
 // Club 2.1: five rooms — Home · League · Money · Me on the bar, and the green Play.
 // No menu: everything has a labelled home in one of the five (see rooms.js).
 // ═══════════════════════════════════════════════════════════════════════════
-const UI_BUILD='C-20261129-a · Club 3 · Money says one thing: one summary line, no All square card, Buy-in or winnings';
+const UI_BUILD='C-20261202-a · Club 3 · 2026 Wrapped for every member';
 var UI_MENU=false, UI_FROM='home', UI_ME=null, UI_PID_LAST=null;
 try{ UI_ME=CLUB_GET('club_me_v1')||null; }catch(e){ UI_ME=null; }
 V='home';   // the app now opens on Home
@@ -8083,6 +8162,7 @@ function renderHome(R){
   // button; anything live, coming up or owed appears only when there is one.
   if(me) h+=`<button class="ui-btn ui-btn-g ui-home-post" onclick="UI_POST()">${uiSvg('plus')}Post a round</button>`;
   let signs=renderLiveCards();
+  if(me) signs+=wrSign(me,true);      // December and January: your year, Wrapped
   const now=uiToday();
   // a two-day event is "next" until its last day; while it's live, the live card says it instead
   const next=[...(S.upcoming||[])].filter(t=>t&&t.date&&evLast(t)>=now).sort((a,b)=>a.date.localeCompare(b.date))[0];
@@ -11401,6 +11481,229 @@ function evHealPostings(){
   upd({...S,players:S.players.map(p=>add[p.id]?{...p,scores:[...(p.scores||[]),...add[p.id]]}:p)});
 }
 setInterval(()=>{ try{ evHealPostings(); }catch(e){} },20000);
+
+// ═══════════════════════════════════════════════════════════════════════════
+// WRAPPED · each member's golf year, card by card (C-20261202-a)
+//
+// Miguel, 2 Dec 2026: "would be good to have one for all players on the app — Vilamoura
+// Old Course was the last round we played in 2025, apply that rule to all."
+// Which year a round belongs to: a written date always wins. A round with no date
+// belongs to 2026 if it was entered after the player's Vilamoura Old Course round
+// (the group's last round of 2025), and to 2025 or before if entered before it.
+// Without a Vilamoura round, an undated round is 2026 if it comes after the first
+// round dated 2026.
+// Every number comes from the app's own engine: calcHI for the index (entry order, as
+// the app always works), its meta for differentials. Nothing is stored.
+// Shown on Home (yours) and on a player's page (theirs) from 1 December to 31 January.
+// ═══════════════════════════════════════════════════════════════════════════
+var WR_PID=null, WR_YEAR=2026, WR_CACHE=new Map();
+const WR_LAST25='Vilamoura - Old Course';
+
+function wrOpenNow(){ const d=new Date(), m=d.getMonth(), y=d.getFullYear();
+  return (m===11&&y===WR_YEAR)||(m===0&&y===WR_YEAR+1); }
+
+// Which rounds are this year's: true / false per score index.
+function wrYearOf(p){
+  const sc=p.scores||[], Y=String(WR_YEAR);
+  const firstDatedY=sc.findIndex(s=>s&&s.date&&s.date.slice(0,4)===Y);
+  let vila=-1;
+  sc.forEach((s,i)=>{ if(s&&s.course===WR_LAST25&&(!s.date||s.date.slice(0,4)<Y)&&(firstDatedY<0||i<firstDatedY||(s.date&&s.date.slice(0,4)<Y))) vila=i; });
+  return sc.map((s,i)=>{
+    if(!s) return false;
+    if(s.date) return s.date.slice(0,4)===Y;
+    if(vila>=0) return i>vila;
+    return firstDatedY>=0&&i>firstDatedY;
+  });
+}
+
+function wrData(p){
+  const key=p.id+'|'+uiSig(p)+'|'+(S.courses||[]).length;
+  const hit=WR_CACHE.get(key); if(hit) return hit;
+  if(WR_CACHE.size>30) WR_CACHE.clear();
+  const sc=p.scores||[], isY=wrYearOf(p);
+  const idx=sc.map((s,i)=>i).filter(i=>isY[i]);
+  const all=calcHI(sc,S.courses);
+  const okY=idx.filter(i=>!(all.issues&&all.issues[i]));          // rounds the engine can't use are left out
+  if(okY.length<3){ WR_CACHE.set(key,null); return null; }
+  const before=sc.filter((s,i)=>!isY[i]);
+  const start=before.length?calcHI(before,S.courses).hi:null;
+  const now=all.hi;
+  // the index after every round of the year (entry order, as the app works it out)
+  const series=okY.map(i=>({i,hi:calcHI(sc.slice(0,i+1),S.courses).hi})).filter(x=>x.hi!=null);
+  const R=okY.map(i=>({...sc[i],i,diff:(all.meta&&all.meta[i])?(all.meta[i].eighteenhDiff!=null?all.meta[i].eighteenhDiff:all.meta[i].ninehDiff):null}));
+  const is18=s=>!isNineCfg(cfgOf(s,findCourse(S.courses,s)));
+  const full=R.filter(is18), nine=R.filter(s=>!is18(s));
+  const holes=full.length*18+nine.length*9;
+  const t0=new Date(WR_YEAR,0,1), t1=new Date(Math.min(Date.now(),new Date(WR_YEAR,11,31,23,59).getTime()));
+  const weeks=Math.max(1,(t1-t0)/(7*864e5));
+  const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+  // courses
+  const cc={}; R.forEach(s=>{ cc[s.course]=(cc[s.course]||0)+1; });
+  const courses=Object.entries(cc).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+  const topName=courses[0][0], top=R.filter(s=>s.course===topName), topFull=top.filter(is18);
+  // months with dates
+  const mon={}; R.filter(s=>s.date).forEach(s=>{ const k=s.date.slice(0,7); mon[k]=(mon[k]||0)+(is18(s)?18:9); });
+  const busy=Object.entries(mon).sort((a,b)=>b[1]-a[1])[0]||null;
+  // the moment: the first time under a round number this year, else the biggest drop
+  let click=null;
+  if(series.length){
+    const lowBefore=start!=null?start:Infinity;
+    let best=null;
+    series.forEach((x,k)=>{
+      const prev=k?series[k-1].hi:lowBefore;
+      for(let t=50;t>=0;t-=5){ if(x.hi<t&&prev>=t&&lowBefore>=t&&!series.slice(0,k).some(y=>y.hi<t)){ if(!best||t<best.t) best={t,x,k}; } }
+    });
+    if(best) click={kind:'under',t:best.t,hi:best.x.hi,s:sc[best.x.i]};
+    else{
+      let drop=null; series.forEach((x,k)=>{ const prev=k?series[k-1].hi:lowBefore; if(prev!==Infinity&&(!drop||prev-x.hi>drop.d)) drop={d:prev-x.hi,x}; });
+      if(drop&&drop.d>=0.5) click={kind:'drop',d:drop.d,hi:drop.x.hi,s:sc[drop.x.i]};
+    }
+  }
+  // halves of the year's full rounds, in the order they were played
+  const h1=full.slice(0,Math.floor(full.length/2)).map(s=>s.score), h2=full.slice(Math.floor(full.length/2)).map(s=>s.score);
+  const fullBefore=before.filter(s=>(s.holes||'18')==='18').map(s=>s.score);
+  // the rounds that make up the index today, and how many are this year's
+  const cnt=[...(all.countingIdx||[])], cntY=cnt.filter(i=>isY[i]);
+  const lowY=series.length?Math.min(...series.map(x=>x.hi)):null;
+  const out={p,start,now,series,R,full,nine,holes,perWeek:holes/weeks,courses,topName,top,topFull,
+    topAvg:avg(topFull.map(s=>s.score)),busy,click,
+    best:[...full].sort((a,b)=>a.score-b.score||(a.diff||0)-(b.diff||0)).slice(0,3),
+    bestNine:nine.length?[...nine].sort((a,b)=>a.score-b.score)[0]:null,
+    avgY:avg(full.map(s=>s.score)),avgBefore:fullBefore.length>=3?avg(fullBefore):null,
+    u100:full.filter(s=>s.score<100).length,u90:full.filter(s=>s.score<90).length,u80:full.filter(s=>s.score<80).length,
+    h1:avg(h1),h2:avg(h2),cnt:cnt.length,cntY:cntY.length,lowY,
+    yellow:R.filter(s=>s.tee==='Yellow').length,white:R.filter(s=>s.tee==='White').length};
+  WR_CACHE.set(key,out); return out;
+}
+// Everybody's change over the year, for "in the club".
+function wrClub(){
+  return S.players.map(p=>{ const d=wrData(p); return d&&d.start!=null&&d.now!=null?{id:p.id,name:p.name,ch:d.now-d.start}:null; })
+    .filter(Boolean).sort((a,b)=>a.ch-b.ch);
+}
+function wrType(d){
+  const share=d.top.length/d.R.length;
+  if(d.h1!=null&&d.h2!=null&&d.h1-d.h2>=2) return ['The Late Bloomer',`You got better as the year went on: your second half averaged ${d.h2.toFixed(1)}, ${(d.h1-d.h2).toFixed(1)} shots better than your first.`];
+  if(d.h1!=null&&d.h2!=null&&d.h2-d.h1>=2) return ['The Fast Starter',`You came out of the blocks flying: your first half averaged ${d.h1.toFixed(1)}, against ${d.h2.toFixed(1)} after.`];
+  if(d.courses.length>=8&&share<0.5) return ['The Explorer',`${d.courses.length} different courses this year, and never more than half your rounds in one place.`];
+  if(share>=0.6) return ['The Home Bird',`${Math.round(share*100)}% of your rounds at ${uiShort(d.topName)}. You know every blade of grass there.`];
+  return ['The Metronome','Steady from January to December: your two halves of the year were within two shots of each other.'];
+}
+function wrDay(s){ return s&&s.date?new Date(s.date+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}):'Earlier in the year'; }
+function wrMonth(k){ return new Date(k+'-15T12:00:00').toLocaleDateString('en-GB',{month:'long'}); }
+function wrSpark(d){
+  const v=[...(d.start!=null?[d.start]:[]),...d.series.map(x=>x.hi)]; if(v.length<2) return '';
+  const W=300,H=120,px=10,py=12, lo=Math.floor(Math.min(...v))-1, hi=Math.ceil(Math.max(...v))+1;
+  const x=i=>(px+i*(W-2*px)/(v.length-1)).toFixed(1), y=t=>(py+(hi-t)*(H-2*py)/(hi-lo)).toFixed(1);
+  const pts=v.map((t,i)=>x(i)+','+y(t)).join(' ');
+  return `<svg class="wr-spark" viewBox="0 0 ${W} ${H+10}" role="img" aria-label="Index after every round this year, from ${v[0].toFixed(1)} to ${v[v.length-1].toFixed(1)}">
+    <polygon class="ar" points="${x(0)},${H+10} ${pts} ${x(v.length-1)},${H+10}"/>
+    <polyline class="ln" points="${pts}"/>
+    <circle cx="${x(0)}" cy="${y(v[0])}" r="4"/><circle cx="${x(v.length-1)}" cy="${y(v[v.length-1])}" r="4.5"/>
+    <text x="${+x(0)+8}" y="${Math.max(11,+y(v[0])-6)}">${v[0].toFixed(1)}</text>
+    <text x="${W-px}" y="${Math.min(H+6,+y(v[v.length-1])+18)}" text-anchor="end">${v[v.length-1].toFixed(1)} · now</text></svg>`;
+}
+
+// ── the cards ──────────────────────────────────────────────────────────────
+function wrCards(d){
+  const me=d.p.id===UI_ME, first=d.p.name.split(' ')[0], you=me?'You':first, your=me?'Your':first+'’s', yours=me?'your':'their';
+  const f1=v=>v==null?'–':v.toFixed(1);
+  const C=[];
+  const card=(cls,label,html)=>C.push(`<section class="wr-card ${cls}" aria-label="${label}">${html}</section>`);
+  const chg=d.start!=null&&d.now!=null?d.now-d.start:null;
+  card('wr-night wr-dots','Cover',`<span class="wr-eye">The Club · ${WR_YEAR}</span>
+    <svg class="wr-pin" viewBox="0 0 64 84" aria-hidden="true"><rect x="10" y="6" width="3" height="74" rx="1.5" fill="#F4F7F2"/><path d="M13 8 L56 20 L13 32 Z" fill="#D4F25C"/></svg>
+    <h2 class="wr-h wr-cover">${d.p.name.split(' ')[0]}’s<br>${WR_YEAR},<br>Wrapped</h2>
+    <p class="wr-p">${me?'Your':'Their'} year on the course. Swipe through it.</p><div class="wr-grow"></div>
+    <div class="wr-stats"><div><b>${d.R.length}</b><span>rounds</span></div><div><b>${d.holes}</b><span>holes</span></div><div><b>${d.courses.length}</b><span>course${d.courses.length===1?'':'s'}</span></div>${chg!=null?`<div><b>${chg<=0?'−':'+'}${Math.abs(chg).toFixed(1)}</b><span>index</span></div>`:''}</div>`);
+  if(d.now!=null){
+    if(d.start!=null) card('wr-flag','The index',`<span class="wr-eye">The big one</span>
+      <p class="wr-p">${you} started ${WR_YEAR} on a handicap index of ${f1(d.start)}.</p>
+      <div class="wr-arrow"><span class="wr-from">${f1(d.start)}</span><b class="wr-h wr-xl">${f1(d.now)}</b></div>
+      <p class="wr-p">${chg<0?`<b>${Math.abs(chg).toFixed(1)} shots off${d.start>0&&-chg/d.start>=0.25?`, about ${-chg/d.start>=0.31?'a third':'a quarter'} of ${yours} handicap`:''}.</b>`:chg>0?`<b>Up ${chg.toFixed(1)}.</b> Next year’s the one.`:'<b>Not a shot either way.</b>'}${d.lowY!=null&&d.lowY<=d.now+0.001&&chg<0?` And ${f1(d.now)} is the lowest of the year.`:d.lowY!=null&&chg<0?` The low point was ${f1(d.lowY)}.`:''}</p>
+      <div class="wr-grow"></div>${wrSpark(d)}<p class="wr-s">${your} index after every round of the year.</p>`);
+    else card('wr-flag','The index',`<span class="wr-eye">The big one</span>
+      <p class="wr-p">${you} came into ${WR_YEAR} without an index in The Club. ${me?'You':'They'} finish it on</p>
+      <b class="wr-h wr-xl">${f1(d.now)}</b><div class="wr-grow"></div>${wrSpark(d)}<p class="wr-s">${your} index after every round since it started.</p>`);
+  }
+  card('wr-fair','Holes',`<span class="wr-eye">Time on the course</span>
+    <b class="wr-h wr-xl">${d.holes}</b><p class="wr-p">holes played: <b>${d.full.length} full round${d.full.length===1?'':'s'}${d.nine.length?` and ${d.nine.length} nine${d.nine.length===1?'':'s'}`:''}</b>.</p>
+    <ul class="wr-list"><li><b>${Math.round(d.perWeek)}</b><span>holes a week<small>across the year so far</small></span></li>
+    ${d.busy&&d.busy[1]>=18?`<li><b>${d.busy[1]}</b><span>holes in ${wrMonth(d.busy[0])}<small>the busiest month with dates</small></span></li>`:''}
+    <li><b>${d.yellow}</b><span>rounds off the Yellows<small>${d.white} off the Whites</small></span></li></ul>`);
+  card('wr-sky','Top course',`<span class="wr-eye">${your} top course</span>
+    <h3 class="wr-h wr-l">${d.topName}</h3>
+    <p class="wr-p"><b>${d.top.length} of ${d.R.length} rounds.</b>${d.courses.length>1&&d.top.length>d.R.length-d.top.length?' More than everywhere else put together.':''}</p><div class="wr-grow"></div>
+    <ul class="wr-list">${d.topAvg!=null?`<li><b>${d.topAvg.toFixed(1)}</b><span>${yours} average there<small>over ${d.topFull.length} full round${d.topFull.length===1?'':'s'}</small></span></li>`:''}
+    ${d.topFull.length?`<li><b>${Math.min(...d.topFull.map(s=>s.score))}</b><span>${yours} best there<small>${Math.min(...d.topFull.map(s=>s.score))===(d.best[0]||{}).score?'and the best anywhere':'over 18 holes'}</small></span></li>`:''}</ul>`);
+  if(d.best.length) card('wr-bunker','Top rounds',`<span class="wr-eye">${your} top rounds</span>
+    <h3 class="wr-h wr-l">${d.best.every(s=>s.course===d.best[0].course)&&d.best.length>1?`All at ${uiShort(d.best[0].course)}`:'The best of the year'}</h3>
+    <ol class="wr-list">${d.best.map((s,k)=>`<li><b>${s.score}</b><span>${uiShort(s.course)} · ${s.tee}<small>${wrDay(s)}${s.diff!=null?` · differential ${s.diff.toFixed(1)}`:''}</small></span><i>#${k+1}</i></li>`).join('')}</ol>`);
+  if(d.click) card('wr-night','The moment',`<span class="wr-eye">The day it clicked</span>
+    <h3 class="wr-h wr-l">${d.click.s&&d.click.s.date?new Date(d.click.s.date+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'long'}):'That round'}</h3>
+    <p class="wr-p">${d.click.s?`${me?'Your':'Their'} ${d.click.s.score} at ${uiShort(d.click.s.course)} `:''}${d.click.kind==='under'?`took ${me?'you':'them'} <b>under ${d.click.t} for the first time</b>, to ${f1(d.click.hi)}.`:`took <b>${d.click.d.toFixed(1)} off ${yours} index</b> in one go, to ${f1(d.click.hi)}.`}</p>
+    <div class="wr-grow"></div><b class="wr-h wr-xl wr-lime">${f1(d.click.hi)}</b>`);
+  if(d.avgY!=null) card('wr-flag','Scores',`<span class="wr-eye">${your} scores</span>
+    ${d.avgBefore!=null?`<div class="wr-arrow"><span class="wr-from">${d.avgBefore.toFixed(1)}</span><b class="wr-h wr-xl">${d.avgY.toFixed(1)}</b></div>
+    <p class="wr-p">${your} average 18-hole score this year${d.avgBefore-d.avgY>=0.5?`, <b>${(d.avgBefore-d.avgY).toFixed(1)} shots a round better</b> than before`:d.avgY-d.avgBefore>=0.5?`, up from ${d.avgBefore.toFixed(1)} before`:''}.</p>`
+    :`<b class="wr-h wr-xl">${d.avgY.toFixed(1)}</b><p class="wr-p">${your} average 18-hole score this year.</p>`}<div class="wr-grow"></div>
+    <ul class="wr-list">${[[d.u80,80],[d.u90,90],[d.u100,100]].filter(x=>x[0]).slice(0,2).map(([n,t])=>`<li><b>${n}</b><span>time${n===1?'':'s'} under ${t}<small>out of ${d.full.length} full rounds</small></span></li>`).join('')}
+    ${d.bestNine?`<li><b>${d.bestNine.score}</b><span>${yours} best nine<small>${uiShort(d.bestNine.course)}${d.bestNine.date?' · '+uiDay(d.bestNine.date):''}</small></span></li>`:''}</ul>`);
+  card('wr-clay','Courses',`<span class="wr-eye">${your} golf passport</span>
+    <h3 class="wr-h wr-l">${d.courses.length} course${d.courses.length===1?'':'s'}</h3>
+    <div class="wr-stamps">${d.courses.slice(0,14).map(([n,k])=>`<span>${uiShort(n)}${k>1?` <b>×${k}</b>`:''}</span>`).join('')}${d.courses.length>14?`<span>and ${d.courses.length-14} more</span>`:''}</div>`);
+  const club=wrClub(), pos=club.findIndex(x=>x.id===d.p.id);
+  if(pos>=0&&club.length>=3&&club[pos].ch<0) card('wr-fair','In the club',`<span class="wr-eye">In the club</span>
+    <h3 class="wr-h wr-l">${pos===0?'The most improved':uiOrd(pos+1)+' most improved'}</h3>
+    <p class="wr-p">Out of ${club.length} members with an index at both ends of the year.</p>
+    <ol class="wr-list">${club.slice(0,5).map((x,k)=>`<li class="${x.id===d.p.id?'on':''}"><b>${x.ch<=0?'−':'+'}${Math.abs(x.ch).toFixed(1)}</b><span>${x.id===UI_ME?'You':x.name}</span><i>#${k+1}</i></li>`).join('')}</ol>`);
+  const [tn,tt]=wrType(d);
+  card('wr-fair','Golf type',`<span class="wr-eye">${your} golf type</span><h3 class="wr-h wr-l">${tn}</h3><p class="wr-p">${me?tt:tt.replace(/\bYou\b/g,'They').replace(/\byou\b/g,'they').replace(/\byour\b/g,'their').replace(/\bYour\b/g,'Their')}</p>
+    <div class="wr-grow"></div>${d.cnt?`<p class="wr-s">${d.cntY===d.cnt?`All ${d.cnt} rounds that make up ${yours} index today were played this year.`:`${d.cntY} of the ${d.cnt} rounds in ${yours} index today were played this year.`}</p>`:''}`);
+  const nx=[...(S.upcoming||[])].filter(t=>t&&t.date&&evLast(t)>=uiToday()).sort((a,b)=>a.date.localeCompare(b.date))[0];
+  card('wr-night wr-dots','The end',`<span class="wr-eye">${nx?'Next up':'That’s a wrap'}</span>
+    ${nx?`<h3 class="wr-h wr-l">${nx.name}</h3><p class="wr-p">${evWhen(nx)}${evCourses(nx).length?' · '+evCourses(nx).join(', '):''}.${d.now!=null?` ${me?'You go':'They go'} in on <b>${f1(d.now)}</b>.`:''}</p>`:''}
+    <div class="wr-grow"></div><h3 class="wr-h wr-m">See you on the first tee in ${WR_YEAR+1}.</h3>
+    <p class="wr-s">From ${yours} rounds in The Club, worked out with the app’s own handicap rules.</p>`);
+  return C;
+}
+
+// ── the overlay ────────────────────────────────────────────────────────────
+function renderWrapped(){
+  const p=S.players.find(x=>x.id===WR_PID); const d=p&&wrData(p); if(!d) return '';
+  const C=wrCards(d);
+  return `<div class="wr" role="dialog" aria-label="${p.name}’s ${WR_YEAR}, Wrapped">
+    <div class="wr-top"><div class="wr-bars" id="wrBars">${C.map((c,i)=>`<i class="${i===0?'seen':''}"><b></b></i>`).join('')}</div>
+      <button class="wr-x" onclick="WR_X()" aria-label="Close">${uiSvg('x')}</button></div>
+    <div class="wr-deck" id="wrDeck" tabindex="0" aria-roledescription="carousel" onscroll="WR_SCROLL()">${C.join('')}</div>
+    <div class="wr-nav"><button id="wrPrev" onclick="WR_GO(-1)" aria-label="Previous card" disabled>‹ Back</button><span id="wrPos" aria-live="polite">1 of ${C.length}</span><button id="wrNext" onclick="WR_GO(1)" aria-label="Next card">Next ›</button></div>
+  </div>`;
+}
+function wrAt(){ const e=document.getElementById('wrDeck'); return e?Math.round(e.scrollLeft/Math.max(1,e.clientWidth)):0; }
+function wrPaint(){
+  const e=document.getElementById('wrDeck'); if(!e) return;
+  const n=e.children.length, i=Math.min(n-1,Math.max(0,wrAt()));
+  document.querySelectorAll('#wrBars i').forEach((b,k)=>b.classList.toggle('seen',k<=i));
+  const pos=document.getElementById('wrPos'); if(pos) pos.textContent=`${i+1} of ${n}`;
+  const pv=document.getElementById('wrPrev'), nx=document.getElementById('wrNext');
+  if(pv) pv.disabled=i===0; if(nx) nx.disabled=i===n-1;
+}
+var WR_T=null;
+window.WR_SCROLL=()=>{ clearTimeout(WR_T); WR_T=setTimeout(wrPaint,60); };
+window.WR_GO=k=>{ const e=document.getElementById('wrDeck'); if(!e) return; const i=Math.min(e.children.length-1,Math.max(0,wrAt()+k));
+  e.children[i].scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'}); };
+window.WR_O=pid=>{ WR_PID=pid==='me'?UI_ME:pid; MOD='wrapped'; render(); setTimeout(()=>{ const e=document.getElementById('wrDeck'); if(e){ e.scrollLeft=0; wrPaint(); } },0); };
+window.WR_X=()=>{ MOD=null; WR_PID=null; render(); };
+document.addEventListener('keydown',e=>{ if(typeof MOD==='undefined'||MOD!=='wrapped') return;
+  if(e.key==='ArrowRight'){ e.preventDefault(); WR_GO(1); } else if(e.key==='ArrowLeft'){ e.preventDefault(); WR_GO(-1); } else if(e.key==='Escape') WR_X(); });
+
+// The way in: a line on Home (yours) and on a player's page (theirs), in December and January.
+function wrSign(p,mine){
+  if(!wrOpenNow()||!p) return '';
+  const d=wrData(p); if(!d) return '';
+  const chg=d.start!=null&&d.now!=null?d.now-d.start:null;
+  return uiSign(`WR_O('${p.id}')`,`<span class="ui-sk">${WR_YEAR} in golf</span>${mine?'Your':uiName(p)+'’s'} ${WR_YEAR}, Wrapped`,
+    `${d.R.length} rounds · ${d.holes} holes${chg!=null?` · ${chg<=0?'−':'+'}${Math.abs(chg).toFixed(1)} on the index`:''}`,'Open','wr-sign');
+}
 </script>
 </body>
 </html>
