@@ -2817,7 +2817,7 @@ html svg.ic{stroke-linecap:round;stroke-linejoin:round;fill:none}
 /* a sheet's subtitle sits just under its title, never under the sticky header */
 .mo .ui-sheet-h:has(+ .ui-s) .mo-title{margin-bottom:4px}
 .mo .ui-sheet-h + .ui-s{margin-top:0;margin-bottom:16px}
-.ui-lbl-act .ui-link{padding:9px 0;margin:-3px 0}
+.ui-lbl-act .ui-link{padding:9px 0;margin:-3px 0;min-width:44px;text-align:right}
 .ui-btn-sm.ui-btn-w{background:var(--fill);color:var(--ink)}
 
 /* ════════════════════════════════════════════════════════════════════════
@@ -2902,6 +2902,13 @@ button.ev-day{width:100%;background:none;border:none;font:inherit;color:inherit;
 /* C-20261129-a · Money: the add button sits beside the title, the summary line runs the full width under both */
 .ui-mhead{flex-wrap:wrap;align-items:center}
 .ui-mhead>.ui-roomkey{flex:0 0 100%;margin-top:2px}
+/* C-20261213-a · the event lives in the event: who's in, predictions and delete on its own page */
+.ev-fieldhd{align-items:center}
+.ev-fieldhd .ui-btn-sm{margin:-6px 0}
+.ev-notes{margin-top:-4px;white-space:pre-line}
+.ev-pred{background:var(--card);border-radius:var(--r-card,18px);padding:12px 16px;margin-top:10px;border-top:none}
+.ev-predict{display:block;margin:6px 0 0;padding:10px 0;min-height:44px;font-size:15px}
+.ev-del{display:block;width:100%;margin-top:10px;min-height:44px;color:var(--red);font-weight:500;font-size:15px;text-align:center}
 
 /* ════════════════════════════════════════════════════════════════════════
    WRAPPED (C-20261202-a) · a member's year as full-screen story cards.
@@ -5700,48 +5707,45 @@ function renderTournamentDetail(t){
       ${isW?'<span class="ui-pill">Winner</span>':''}
       <span class="ui-rbig sm ${e.score<0?'red':''}">${fmtScore(e.score)}</span></div>`;
   });
-  return h+`</div>`+uiTripContests(t);
+  return h+`</div>`+uiTripContests(t)+uiMoneyBlock(t,`SET_PURSE('${t.id}')`);
+}
+// Buy-ins and winnings for one trip, on its own page: the only door to them (C-20261206-a).
+// The event page (events_done.js) draws the same block for an event's money row.
+function uiMoneyBlock(m,onclick){
+  const ids=m?[...new Set([...Object.keys(m.buyins||{}),...Object.keys(m.earnings||{})])].filter(id=>(+(m.buyins||{})[id]||0)||(+(m.earnings||{})[id]||0)):[];
+  let h=`<div class="ui-lbl ui-lbl-act"><span>Buy-ins and winnings</span><button class="ui-link" onclick="${onclick}">${ids.length?'Edit':'Record'}</button></div>`;
+  if(ids.length){
+    h+=`<div class="ui-list">${ids.map(id=>{ const b=+(m.buyins||{})[id]||0, e=+(m.earnings||{})[id]||0, pl=e-b;
+      return `<div class="ui-row" style="cursor:default"><span class="ui-row-t">${uiFirst(id)}<small>${b?'in '+fmtCurrency(b):''}${b&&e?' · ':''}${e?'won '+fmtCurrency(e):''}</small></span><span class="ui-pnl ${pl>=0?'up':'dn'}">${pl?(pl>0?'+':'−')+fmtCurrency(Math.abs(pl)):'—'}</span></div>`; }).join('')}</div>`;
+  } else h+=`<div class="ui-crempty">Nothing recorded. It joins the Tournaments section of Money once it is.</div>`;
+  return h;
 }
 
 // ── UPCOMING TOURNAMENTS ──────────────────────────────────────────────────────
+// Rounds ▸ Coming up (C-20261213-a): each event is one line, the same line Home shows
+// for the next one. Who's in, I'm in, the notes and predictions live on the event's own
+// page; deleting an event sits behind its pencil.
 function renderUpcoming(){
   const now=new Date();
   const upcoming=[...S.upcoming]
     .filter(t=>new Date(t.date)>=now||(daysUntil(t.date)||0)>=-evDays(t))
     .sort((a,b)=>a.date.localeCompare(b.date));
-  let h='';
-  if(!upcoming.length)return h+`<div class="ui-crempty">Nothing in the diary. Add the next outing and everyone can say whether they’re in.</div>`;
+  if(!upcoming.length)return `<div class="ui-crempty">Nothing in the diary. Add the next outing and everyone can say whether they’re in.</div>`;
   const me=UI_MEP()?S.players.find(p=>p.id===UI_ME):null;
-  const first=upcoming[0];
-  upcoming.forEach((t,idx)=>{
-    const days=daysUntil(t.date), dk=evDayOf(t,evTodayISO()), nd=evDays(t);
-    const when=dk?(nd>1?`Today · day ${dk} of ${nd}`:'Today'):days===1?'Tomorrow':days>0?`in ${days} days`:'';
-    const inIt=!!(me&&(t.players||[]).includes(me.name));
-    const preds=t.predictions&&Object.keys(t.predictions).length?t.predictions:null;
-    if(idx===0){
-      // the event's own page: its days, and the leaderboard once a ball is struck
-      h+=`<button class="ui-evhero ui-panel ev-hero" onclick="UI_EVGO('${t.id}')" aria-label="${t.name}: leaderboard and days">
-        <span class="ui-evhero-d">${nd>1&&!dk?evWhen(t):uiWeekday(t.date)}${when?' · '+when:''}</span>
-        <span class="ui-h1" style="color:#fff;margin-top:4px;display:block">${t.name}</span>
-        ${t.course?`<span class="ui-evhero-c">${evCourses(t).join(' · ')}</span>`:''}
-        <span class="ev-hero-go">${dk?'Leaderboard':'The event'} ›</span>
-      </button>`;
-    }
-    h+=`<div class="ui-evcard${idx===0?' first':''}">
-      <div class="ui-evrow">
-        <div class="ui-row-t"${idx?` role="button" tabindex="0" onclick="UI_EVGO('${t.id}')"`:''}>${idx===0?'Who’s in':t.name}<small>${idx===0?`${(t.players||[]).length} in`:`${uiDay(t.date)}${t.course?' · '+uiShort(t.course):''} · ${(t.players||[]).length} in`}</small></div>
-        ${me?`<button class="ui-btn ui-btn-sm ${inIt?'ui-btn-w':'ui-btn-g'}" onclick="UI_EVENT_IN('${t.id}')">${inIt?'You’re in':'I’m in'}</button>`:''}
-        <button class="ui-ico sm" onclick="SET_PRED('${t.id}')" aria-label="Predictions">${uiSvg('dice')}</button>
-        <button class="ui-ico sm" onclick="DU('${t.id}')" aria-label="Remove" style="color:var(--red)">${uiSvg('bin')}</button>
-      </div>
-      ${t.notes?`<div class="ui-evnotes">${t.notes}</div>`:''}
-      ${(t.players||[]).length?`<div class="ui-evplayers">${t.players.map(pl=>`<span class="ui-badge sm${me&&pl===me.name?' me':''}">${pl}</span>`).join('')}</div>`:''}
-      ${preds?`<div class="ui-evpred"><span class="ui-s">Predictions</span>${Object.entries(preds).map(([pid,pred])=>{
-        const pl=S.players.find(p=>p.id===pid);
-        return `<div class="ui-evpredrow"><span>${pl?pl.name.split(' ')[0]:'?'}</span><b>${pred.pick}${pred.bet?' · €'+pred.bet:''}</b></div>`;}).join('')}</div>`:''}
-    </div>`;
-  });
-  return h;
+  return `<div class="ui-signs ui-evlines">${upcoming.map(t=>uiEventLine(t,me,false)).join('')}</div>`;
+}
+// One event, one line: when, its name, then your tee time or who's in. Opens the event.
+function uiEventLine(t,me,next){
+  const now=uiToday(), dk=evDayOf(t,now), nd=evDays(t), days=daysUntil(t.date);
+  const n=(t.players||[]).length, inIt=!!(me&&(t.players||[]).includes(me.name));
+  const mg=me?evMyGroup(t,dk||1,me.id):null;
+  const soon=days===1?'tomorrow':days>1?`in ${days} days`:'';
+  const when=dk?(nd>1?`Today · day ${dk} of ${nd}`:'Today')
+    :`${next?'Next up · ':''}${nd>1?evWhen(t).split(' · ')[0]:uiWeekday(t.date)}${!next&&soon?' · '+soon:''}`;
+  const sub=mg&&mg.g.time
+    ?`${nd>1?`Day ${dk||1} · `:''}you tee off ${mg.g.time}${mg.g.players.length>1?' with '+gmList(mg.g.players.filter(x=>x!==me.id).map(evFirst)):''}`
+    :`${t.course?evCourses(t).join(' · ')+' · ':''}${n} in${me?(inIt?' · you’re in':' · you’re not in yet'):''}`;
+  return uiSign(`UI_EVGO('${t.id}')`,`<span class="ui-sk">${when}</span>${t.name||'Next round'}`,sub,'The event');
 }
 
 // ── PURSE LEADERBOARD ─────────────────────────────────────────────────────────
@@ -6172,6 +6176,7 @@ function renderUpcomingModal(){
     </div>
     <div id="uer" style="color:var(--red);font-size:13px;margin-bottom:12px;display:none"></div>
     <button class="ui-btn" onclick="SU()">${ed?'Save changes':'Add the event'}</button>
+    ${ed?`<button class="ui-link ev-del" onclick="DU('${ed.id}')">Delete this event</button>`:''}
   </div></div>`;
 }
 
@@ -7697,7 +7702,7 @@ function lpMigrateMillHill(){
 // Club 2.1: five rooms — Home · League · Money · Me on the bar, and the green Play.
 // No menu: everything has a labelled home in one of the five (see rooms.js).
 // ═══════════════════════════════════════════════════════════════════════════
-const UI_BUILD='C-20261202-b · Club 3 · Mill Hill on live scoring';
+const UI_BUILD='C-20261213-a · Club 3 · the event lives in the event';
 var UI_MENU=false, UI_FROM='home', UI_ME=null, UI_PID_LAST=null;
 try{ UI_ME=CLUB_GET('club_me_v1')||null; }catch(e){ UI_ME=null; }
 V='home';   // the app now opens on Home
@@ -8187,13 +8192,8 @@ function renderHome(R){
   const now=uiToday();
   // a two-day event is "next" until its last day; while it's live, the live card says it instead
   const next=[...(S.upcoming||[])].filter(t=>t&&t.date&&evLast(t)>=now).sort((a,b)=>a.date.localeCompare(b.date))[0];
-  if(next&&!signs.includes(`UI_EVGO('${next.id}')`)){
-    const n=(next.players||[]).length, inIt=me&&(next.players||[]).includes(me.name), dk=evDayOf(next,now);
-    const mg=me?evMyGroup(next,dk||1,me.id):null;
-    signs+=uiSign(`UI_EVGO('${next.id}')`,`<span class="ui-sk">${dk?`Today · day ${dk}`:`Next up · ${evDays(next)>1?evWhen(next):uiWeekday(next.date)}`}</span>${next.name||'Next round'}`,
-      mg&&mg.g.time?`${evDays(next)>1?`Day ${dk||1} · `:''}you tee off ${mg.g.time}${mg.g.players.length>1?' with '+gmList(mg.g.players.filter(x=>x!==me.id).map(evFirst)):''}`
-        :`${next.course?evCourses(next).join(' · ')+' · ':''}${n} in${me?(inIt?' · you’re in':' · you’re not in yet'):''}`,'Rounds');
-  }
+  // the same line as Rounds ▸ Coming up, and it says where it goes: the event (C-20261213-a)
+  if(next&&!signs.includes(`UI_EVGO('${next.id}')`)) signs+=uiEventLine(next,me,true);
   try{
     const M=uiMoneyOpen(), mine=me?(M.pnl[me.id]||0):0;
     if(mine) signs+=uiSign("UI_GO('money')",`<span class="ui-sk">Money</span>${uiMoneyKey(M)}`,`Settle up when you see each other`,'Money');
@@ -10173,7 +10173,8 @@ function renderLeague(R){
   if(t==='crown'||t==='h2h'||t==='honours'){
     let act='';
     if(t==='crown') act=uiAdd("OM('register')",'Declare');
-    if(t==='honours'&&UI_HON==='tournaments') act=uiAdd("OM('tournament')",'Result');
+    // C-20261206-a: no "+ Result" on Champions. A trip is made in Rounds ▸ Add an event and a
+    // finished event writes its own champion; an older trip is edited on its own page.
     const title={crown:'The Crown',h2h:'Head to head',honours:'Records'}[t];
     const h=uiBack("UI_GO('league')",'League')+uiRoomHead(title,'',act);
     if(t==='crown') return h+renderCrown();
@@ -10396,7 +10397,9 @@ function uiMoneySum(M){
 var UI_MJUMP=null;
 function renderMoney(){
   const M=uiMoneyOpen();
-  let h=uiBack("UI_GO('league')",'League')+`<div class="ui-pagehead ui-roomhead ui-mhead"><div class="ui-roomt"><div class="ui-h1">Money</div></div>${uiAdd('SET_PURSE(null)','Buy-in or winnings')}<div class="ui-roomkey">${uiMoneySum(M)}</div></div>`;
+  // C-20261206-a: no add button. Buy-ins and winnings are entered on the event's (or trip's) own
+  // page, where they are shown; Money only adds them up.
+  let h=uiBack("UI_GO('league')",'League')+`<div class="ui-pagehead ui-roomhead ui-mhead"><div class="ui-roomt"><div class="ui-h1">Money</div></div><div class="ui-roomkey">${uiMoneySum(M)}</div></div>`;
   h+=renderSettle(M)+renderMoneyHistory();
   if(UI_MJUMP){ const j=UI_MJUMP; UI_MJUMP=null;
     setTimeout(()=>{ try{ const e=document.getElementById('ui-m-'+j); if(e) e.scrollIntoView({block:'start'}); }catch(err){} },40); }
@@ -10444,7 +10447,7 @@ function renderMoneyHistory(){
   if(uiCrownResults().length) h+=`<div class="ui-lbl ui-mlbl" id="ui-m-crown">The Crown<span>monthly stakes</span></div>`+uiCrownMoney();
   const pd=calcPurse(), tot=pd.reduce((s,p)=>s+p.totalEarned,0), ev=pd.reduce((s,p)=>s+p.events,0);
   h+=`<div class="ui-lbl ui-mlbl" id="ui-m-tournaments">Tournaments<span>${tot?`${fmtCurrency(tot)} won across ${ev===1?'1 entry':ev+' entries'}`:'buy-ins and prize money'}</span></div>`;
-  h+=tot||ev?renderPurseBody(true):`<div class="ui-crempty">Nothing recorded yet. Tap Buy-in or winnings to add one.</div>`;
+  h+=tot||ev?renderPurseBody(true):`<div class="ui-crempty">Nothing recorded yet. Buy-ins and winnings are entered on the event’s page.</div>`;
   return h;
 }
 function uiCrownResults(){
@@ -10935,6 +10938,7 @@ function renderEventPage(ev){
   h+=`</div>`;
   // the rules everyone plays, said before anyone tees off (C-20261123-a)
   h+=`<p class="ui-note ev-rules"><b>Scoring</b> · ${evRulesLine(ev)}</p>`;
+  if(ev.notes) h+=`<p class="ui-note ev-notes">${ev.notes}</p>`;
 
   // the one action: score your group today (or get back to it)
   const mine=typeof LR!=='undefined'&&LR&&LRID&&LR.ev&&LR.ev.id===ev.id;
@@ -10962,7 +10966,13 @@ function renderEventPage(ev){
 
   // the leaderboard
   const started=B.rows.some(x=>x.tot.thru);
-  h+=`<div class="ui-lbl">${started?(B.rounds.some(r=>!r.done)?'Leaderboard · live':'Leaderboard'):'The field'}</div>`;
+  // before it starts the field is who's in, and this is where you put your name down
+  // (C-20261213-a: moved here from Rounds ▸ Coming up)
+  const meP=UI_MEP()?S.players.find(p=>p.id===UI_ME):null, inIt=!!(meP&&(ev.players||[]).includes(meP.name));
+  const signup=!started&&!F;
+  h+=signup
+    ?`<div class="ui-lbl ui-lbl-act ev-fieldhd"><span>The field · ${(ev.players||[]).length} in</span>${meP?`<button class="ui-btn ui-btn-sm ${inIt?'ui-btn-w':'ui-btn-g'}" onclick="UI_EVENT_IN('${ev.id}')">${inIt?'You’re in':'I’m in'}</button>`:''}</div>`
+    :`<div class="ui-lbl">${started?(B.rounds.some(r=>!r.done)?'Leaderboard · live':'Leaderboard'):'The field'}</div>`;
   if(started) h+=`<div class="lb-seg ev-seg" role="tablist">${['stb','net','gross'].map(f=>
     `<button role="tab" aria-selected="${f===fmt}" class="${f===fmt?'on':''}" onclick="EV_F('${f}')">${LB_FMTN[f]}</button>`).join('')}</div>`;
   const two=n>1;
@@ -10982,6 +10992,12 @@ function renderEventPage(ev){
     </button>${open?evCards(x,n):''}`;
   }).join('')||`<div class="ui-crempty">Nobody has said they’re in yet.</div>`;
   h+=`</div>`;
+  // predictions: what anyone has picked, and a quiet way to add yours before it starts
+  const preds=ev.predictions&&Object.keys(ev.predictions).length?ev.predictions:null;
+  if(preds) h+=`<div class="ui-evpred ev-pred"><span class="ui-s">Predictions</span>${Object.entries(preds).map(([pid,pred])=>{
+    const pl=S.players.find(p=>p.id===pid);
+    return `<div class="ui-evpredrow"><span>${pl?pl.name.split(' ')[0]:'?'}</span><b>${pred.pick}${pred.bet?' · €'+pred.bet:''}</b></div>`;}).join('')}</div>`;
+  if(signup) h+=`<button class="ui-link ev-predict" onclick="SET_PRED('${ev.id}')">${preds?'Add or change a prediction':'Predict the winner'}</button>`;
   h+=`<p class="lb-note">${started?(fmt==='stb'?'Stableford points':fmt==='net'?'Net against par':'Shots against par')+(fmt==='gross'?'':' off each day’s course handicap')+(two?', both days added together':'')+'. Tap a name for their card. ':''}`
     +`Each group scores itself on its own phone — a round on ${n>1?'the day’s course, on its day,':'this course, on the day,'} joins the board by itself.</p>`;
   if(started&&!F) h+=evDrawSection(ev,EV_DAY,B);
@@ -11378,12 +11394,7 @@ function evResultFoot(ev,F){
   } else h+=`<div class="ui-crempty">Nobody made a birdie${Bd.some(x=>x.e.length)?', but there was an eagle: '+Bd.filter(x=>x.e.length).map(x=>x.name.split(' ')[0]).join(', '):''}.</div>`;
   // money
   const m=evMoneyRec(ev);
-  h+=`<div class="ui-lbl ui-lbl-act"><span>Buy-ins and winnings</span><button class="ui-link" onclick="EV_MONEY('${ev.id}')">${m?'Edit':'Record'}</button></div>`;
-  const ids=m?[...new Set([...Object.keys(m.buyins||{}),...Object.keys(m.earnings||{})])]:[];
-  if(ids.length){
-    h+=`<div class="ui-list">${ids.map(id=>{ const b=+(m.buyins||{})[id]||0, e=+(m.earnings||{})[id]||0, pl=e-b;
-      return `<div class="ui-row" style="cursor:default"><span class="ui-row-t">${uiFirst(id)}<small>${b?'in '+fmtCurrency(b):''}${b&&e?' · ':''}${e?'won '+fmtCurrency(e):''}</small></span><span class="ui-pnl ${pl>=0?'up':'dn'}">${pl?(pl>0?'+':'−')+fmtCurrency(Math.abs(pl)):'—'}</span></div>`; }).join('')}</div>`;
-  } else h+=`<div class="ui-crempty">Nothing recorded. It joins the Tournaments section of Money once it is.</div>`;
+  h+=uiMoneyBlock(m,`EV_MONEY('${ev.id}')`);
   return h;
 }
 
@@ -11502,6 +11513,30 @@ function evHealPostings(){
   upd({...S,players:S.players.map(p=>add[p.id]?{...p,scores:[...(p.scores||[]),...add[p.id]]}:p)});
 }
 setInterval(()=>{ try{ evHealPostings(); }catch(e){} },20000);
+// The money sheet has one way out: back to the page it was opened from, never to a
+// list of every tournament (a second door, gone with "+ Buy-in or winnings").
+window.CLEAR_PURSE=()=>{ PURSE_TID=null; MOD=null; render(); };  // (here, not s6_tdetail.js: this file loads after the original handlers)
+
+// ── deleting an event (C-20261213-a) ───────────────────────────────────────
+// It used to be a red bin beside "You're in" on Rounds, where it read like "take me out",
+// behind a bare "Remove this event?". Now it sits behind the event's pencil and says what
+// goes with it. Rounds already played are never touched: they live in the record.
+window.DU=id=>{
+  const ev=(S.upcoming||[]).find(u=>u&&u.id===id); if(!ev) return;
+  const bits=[], n=(ev.players||[]).length;
+  if(n) bits.push(uiPl(n,'sign-up'));
+  const dr=ev.draw?Object.values(ev.draw).filter(Boolean):[];
+  if(dr.some(d=>(d.groups||[]).length)) bits.push('the draw');
+  if(dr.some(d=>(d.ctp||[]).length||(d.ld||[]).length)) bits.push('the contest holes');
+  if(ev.rules||ev.win) bits.push('the scoring rules');
+  if(ev.predictions&&Object.keys(ev.predictions).length) bits.push('the predictions');
+  const msg=`Delete ${ev.name||'this event'}?${bits.length?` Its ${gmList(bits)} go with it.`:''} Rounds already played stay on everyone’s record.`;
+  if(!confirm(msg)) return;
+  MOD=null; EV_EDIT=null;
+  if(String(UI_ROOMTAB.rounds||'')==='ev:'+id) UI_ROOMTAB.rounds='';
+  upd({...S,upcoming:(S.upcoming||[]).filter(u=>u.id!==id)});
+  UI_GO('rounds');
+};
 
 // ═══════════════════════════════════════════════════════════════════════════
 // WRAPPED · each member's golf year, card by card (C-20261202-a)
