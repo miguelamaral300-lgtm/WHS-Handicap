@@ -4662,6 +4662,7 @@ onValue(dbRef,snap=>{
     try{lpMigrateMorocco();}catch(e){}
     try{lpMigrateLisbonCards();}catch(e){}
     try{lpMigrateMillHill();}catch(e){}
+    try{lpMigrateMontado();}catch(e){}
     SYNC='ok';
     if(needsSave)push(S);
   }else if(!INIT)push(S);
@@ -7697,12 +7698,64 @@ function lpMigrateMillHill(){
   upd(S);
 }
 
+// COURSE CARD + DAY 1 MOVE · Montado (Palmela) for the Lisbon Open (C-20261219-a)
+// Miguel, 19 Dec 2026: "because of the weather we decided to play Montado on day 1 of the
+// Lisbon Open, 10.20 and 10.30 — make sure it's updated for that course and tee times; will have
+// to then select the closest to the pin."
+//
+// The card: tees and ratings were already in from the FPG import (White 73.2/130, Yellow
+// 70.9/126 …, par 72, nines 36 · 36). Pars and stroke indexes: GolfPass and Hole19 agree on every
+// hole and add up to the FPG nines. The club's 2018 PDF card is a scan nobody could read online.
+//   out 36 · in 36 · par 72 · par 3s at 3, 8, 12, 18 · par 5s at 2, 7, 15, 17 · S.I. 1 is the 11th
+function lpMigrateMontado(){
+  if(!S.courseHoles)return;
+  let dirty=false;
+  const NAME='Montado';
+  if(!S.courseHoles[NAME]){
+    S.courseHoles[NAME]={
+      holes:18,
+      par:[4,5,3,4,4,4,5,3,4, 4,4,3,4,4,5,4,5,3],
+      si: [16,6,18,12,10,8,4,14,2, 17,1,15,3,7,5,13,9,11],
+      source:'GolfPass and Hole19 cards (identical), nines match FPG, 2026-12'
+    };
+    dirty=true;
+  }
+  // The Lisbon Open, day 1 (20 Dec): Quinta da Marinha → Montado, groups at 10:20 and 10:30.
+  // Only while the event still reads as it did (first day 20 Dec, day 1 at Quinta da Marinha,
+  // nothing played yet), so it never touches anything changed by hand since.
+  try{
+    const today=new Date().toISOString().slice(0,10);
+    (S.upcoming||[]).forEach((ev,ix)=>{
+      if(!ev||ev.date!=='2026-12-20'||today>'2026-12-20') return;
+      const lines=evCourses(ev);
+      if(!lines.length||evResolve(lines[0])!=='Quinta da Marinha') return;
+      // never once day 1 has been played: a score already posted for 20 Dec leaves it as it is
+      if((S.players||[]).some(p=>(p.scores||[]).some(s=>s&&s.date==='2026-12-20'))) return;
+      const nl=['Montado',...lines.slice(1)];
+      // the draw may come back from the database as a list or as an object: keep every day
+      const D=ev.draw&&typeof ev.draw==='object'?ev.draw:{};
+      const draw=Array.from({length:Math.max(evDays(ev),1)},(_,i)=>D[i]||D[String(i)]||{});
+      const d1=evDraw(ev,1);
+      // the draw keeps its groups and players; the contest holes were Quinta da Marinha's holes
+      d1.ctp=[]; d1.ld=[];
+      d1.groups.forEach(g=>{ if(g.tee&&!lpTees(NAME).some(t=>t.tee===g.tee)) g.tee=''; });
+      const gs=evGroupSort(d1.groups);
+      if(gs.length===2){ d1.groups[gs[0].i].time='10:20'; d1.groups[gs[1].i].time='10:30'; }
+      draw[0]=d1;
+      S.upcoming[ix]={...ev,course:nl.join(', '),draw,moved:{day:1,from:lines[0],to:'Montado',at:Date.now()}};
+      EV_RES={};
+      dirty=true;
+    });
+  }catch(e){}
+  if(dirty) upd(S);
+}
+
 // ═══════════════════════════════════════════════════════════════════════════
 // REVAMP · STAGE 1 — navigation shell (new look only; no engine code below)
 // Club 2.1: five rooms — Home · League · Money · Me on the bar, and the green Play.
 // No menu: everything has a labelled home in one of the five (see rooms.js).
 // ═══════════════════════════════════════════════════════════════════════════
-const UI_BUILD='C-20261213-a · Club 3 · the event lives in the event';
+const UI_BUILD='C-20261219-a · Club 3 · Lisbon Open day 1 at Montado';
 var UI_MENU=false, UI_FROM='home', UI_ME=null, UI_PID_LAST=null;
 try{ UI_ME=CLUB_GET('club_me_v1')||null; }catch(e){ UI_ME=null; }
 V='home';   // the app now opens on Home
@@ -11053,6 +11106,22 @@ window.SU=()=>{
   // the cap every group plays (C-20261123-a): stored once someone picks one
   const ck=document.getElementById('ucap')?.value||'none';
   if(ck!=='none'||(ed&&ed.rules)) win.rules=evCapRules(ck);
+  // A day whose course changed (C-20261219-a): its contest holes were the old course's holes, so
+  // they go; its groups, players and tee times stay; a tee the new course doesn't have is cleared.
+  if(ed&&ed.draw&&typeof ed.draw==='object'){
+    const oldL=evCourses(ed), newL=course.split(/\s*,\s*/).filter(Boolean);
+    EV_RES={};
+    const D=ed.draw, n=Math.max(oldL.length,newL.length,Array.isArray(D)?D.length:0);
+    const draw=Array.from({length:n},(_,i)=>{
+      const x=D[i]||D[String(i)];
+      const was=evResolve(oldL[i]||''), now=evResolve(newL[i]||'');
+      if(!x||was===now) return x||{};
+      const d=evDraw(ed,i+1); d.ctp=[]; d.ld=[];
+      d.groups.forEach(g=>{ if(g.tee&&!(now&&lpTees(now).some(t=>t.tee===g.tee))) g.tee=''; });
+      return d;
+    });
+    win.draw=draw;
+  }
   EV_RES={}; EV_FMTSET=null;
   if(ed) upd({...S,upcoming:S.upcoming.map(u=>u.id===ed.id?{...u,name,date,course,notes,players,...win}:u)});
   else upd({...S,upcoming:[...S.upcoming,{id:uid(),name,date,course,notes,players,...win}]});
