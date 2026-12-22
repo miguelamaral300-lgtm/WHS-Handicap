@@ -2909,6 +2909,10 @@ button.ev-day{width:100%;background:none;border:none;font:inherit;color:inherit;
 .ev-pred{background:var(--card);border-radius:var(--r-card,18px);padding:12px 16px;margin-top:10px;border-top:none}
 .ev-predict{display:block;margin:6px 0 0;padding:10px 0;min-height:44px;font-size:15px}
 .ev-del{display:block;width:100%;margin-top:10px;min-height:44px;color:var(--red);font-weight:500;font-size:15px;text-align:center}
+/* C-20261222-a · the board by day: Total · Day 1 · Day 2, and a column a day once it's over */
+.ev-vseg{margin:0 0 8px}
+.ev-dc{flex:0 0 40px;font-size:15px;font-weight:600;color:var(--ink)}
+.ev-hd .ev-dc{font-size:11px;color:var(--ink2)}
 
 /* ════════════════════════════════════════════════════════════════════════
    WRAPPED (C-20261202-a) · a member's year as full-screen story cards.
@@ -2983,6 +2987,12 @@ html.wr-lock,html.wr-lock body{overflow:hidden}
 .wr-pl{margin:0 0 14px}
 @media (prefers-reduced-motion:reduce){.wr{animation:none}}
 @media (min-width:1024px){.wr{left:0}}
+/* ── A round is its own page (C-20261220-a) ─────────────────────────────── */
+.ui-rd-det{background:var(--card);border-radius:18px;padding:14px 14px 16px;box-shadow:var(--sh-card,none)}
+.ui-rd-det .ui-bd{background:var(--off)}
+.ui-rd-b{background:var(--card);border-radius:18px;padding:12px 12px 6px;box-shadow:var(--sh-card,none)}
+.ui-rd-b .lb-row{background:transparent}
+.ui-rd-note{margin:6px 2px 0}
 </style>
 </head>
 <body>
@@ -4663,6 +4673,7 @@ onValue(dbRef,snap=>{
     try{lpMigrateLisbonCards();}catch(e){}
     try{lpMigrateMillHill();}catch(e){}
     try{lpMigrateMontado();}catch(e){}
+    try{evMigrateLisbonChamp();}catch(e){}
     SYNC='ok';
     if(needsSave)push(S);
   }else if(!INIT)push(S);
@@ -5450,6 +5461,7 @@ var UI_SCREEN=null;
 var UI_SKEL='<div class="ui-skel" aria-busy="true"><span class="ui-sr">Connecting to The Club…</span><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></div>';
 function uiScreenKey(AP,AT){
   let k=V+'|'+(UI_ROOMTAB[V]||'');
+  if(UI_RD) return k+'|rd:'+(UI_RD.pid?UI_RD.pid+':'+UI_RD.sig:UI_RD.rid);   // a round's page (round_page.js)
   if(AP) k+='|p:'+AP.id+':'+UI_PTAB;
   else if(AT) k+='|t:'+AT.id;
   else if(V==='play'){
@@ -5472,9 +5484,15 @@ function render(){
   const SP=S.players.find(p=>p.id===PID);
   const AP=UI_SPOST?null:SP, AT=S.tournaments.find(t=>t.id===TID);
 
-  let h=renderTopBar(AP,AT);
+  // A round's own page sits over the place it was opened from (C-20261220-a); if the round
+  // has gone (deleted on another phone) the page closes and you're back where you were.
+  const RD=UI_RD?renderRoundPage():null;
+  if(UI_RD&&RD==null){ UI_RD=null; UI_RDMENU=false; LB_PASTID=null; }
 
-  if(AP) h+=renderPlayerDetail(AP);
+  let h=RD!=null?renderTopBar(null,true):renderTopBar(AP,AT);
+
+  if(RD!=null) h+=RD;
+  else if(AP) h+=renderPlayerDetail(AP);
   else if(AT) h+=renderTournamentDetail(AT);
   else if(V==='league') h+=renderLeague(R);
   else if(V==='rounds') h+=renderRounds();
@@ -5498,6 +5516,7 @@ function render(){
   if(MOD==='evgroup') h+=renderEvGroup();
   if(MOD==='evctp') h+=renderEvCtp();
   if(MOD==='wrapped') h+=renderWrapped();
+  if(UI_RD&&UI_RDMENU&&!MOD) h+=renderRoundMenu();
   if(UI_DONE&&!MOD) h+=renderPosted();
   if(MOD!=='course') UI_NC=null;
   if(MOD!=='upcoming') EV_EDIT=null;
@@ -5544,7 +5563,7 @@ function render(){
       }catch(e){}
     }
   }
-  root.className='ui-v-'+(AP?'player':AT?'event':V);
+  root.className='ui-v-'+(UI_RD?'round':AP?'player':AT?'event':V);
 
   { const k=uiScreenKey(AP,AT);
     if(k!==UI_SCREEN){ const first=UI_SCREEN===null; UI_SCREEN=k;
@@ -5568,7 +5587,7 @@ function render(){
   if(MOD==='player'){
     setTimeout(()=>{ try{ PL_TOGGLE(); }catch(e){} }, 0);
   }
-  if(V==='play'&&UI_ROOMTAB.play==='courses'&&LPV==='list'&&!AP&&!AT){ setTimeout(()=>{ try{ csrBind(); }catch(e){} }, 0); }
+  if(V==='play'&&UI_ROOMTAB.play==='courses'&&LPV==='list'&&!AP&&!AT&&!UI_RD){ setTimeout(()=>{ try{ csrBind(); }catch(e){} }, 0); }
 
   // a sheet with a sticky header shows a hairline once you scroll it
   if(MOD||UI_DONE){
@@ -6168,6 +6187,7 @@ function renderUpcomingModal(){
         <select id="ucap" class="ev-cap" aria-label="Scoring cap">${EV_CAPS.map(([v,l])=>`<option value="${v}"${evCapKey(ed)===v?' selected':''}>${l}</option>`).join('')}</select>
       </div>
     </div>
+    ${evChampField(ed)}
     <div class="fr"><label class="fl" for="unotes">Notes</label><textarea id="unotes" placeholder="Tee times, groups, where we’re staying…">${esc(ed&&ed.notes)}</textarea></div>
     <div class="fr">
       <div class="fl">Who’s in</div>
@@ -6179,6 +6199,19 @@ function renderUpcomingModal(){
     <button class="ui-btn" onclick="SU()">${ed?'Save changes':'Add the event'}</button>
     ${ed?`<button class="ui-link ev-del" onclick="DU('${ed.id}')">Delete this event</button>`:''}
   </div></div>`;
+}
+
+// Once it's over, the champion (C-20261222-a): the rule decides, unless the players agreed
+// otherwise — a tie they settled between them, say. Anyone who finished every counting day.
+function evChampField(ed){
+  let RF=null; try{ RF=ed&&evFinal(ed,{rule:true}); }catch(e){ RF=null; }
+  if(!RF||!RF.done) return '';
+  const R=RF.rows.filter(x=>x.id); if(!R.length) return '';
+  const cur=ed.champ&&ed.champ.id&&R.some(x=>x.id===ed.champ.id)?ed.champ.id:'';
+  const rule=RF.champs.length?gmList(RF.champs.map(x=>x.name.split(' ')[0])):'nobody';
+  return `<div class="fr"><label class="fl" for="uch">Champion <span class="ev-fl">— the rule decides; change it only if the players agreed otherwise</span></label>
+    <select id="uch" aria-label="Champion"><option value="">By the rule · ${rule}</option>${R.map(x=>
+      `<option value="${x.id}"${cur===x.id?' selected':''}>${x.name} · ${evScoreTxt(RF.w.fmt,x.fin)}</option>`).join('')}</select></div>`;
 }
 
 function renderContestModal(){
@@ -7749,13 +7782,41 @@ function lpMigrateMontado(){
   }catch(e){}
   if(dirty) upd(S);
 }
+// ═══════════════════════════════════════════════════════════════════════════
+// THE LISBON OPEN'S CHAMPION (C-20261222-a) · once, on the first load of this build
+//
+// Day 1 at Montado (20 Dec), day 2 at Penha Longa. Countback crowned one golfer; the players
+// agreed between them that António Afonso is the champion. This writes that agreement on the
+// event the same way the event sheet does (ev.champ = {id}), and puts his name on the event's
+// money row if one was recorded. From 21 Dec, only if he played it, and only if nobody has set a champion on the event already, so
+// once anyone changes it in the sheet (or hands it back to the rule) this never runs again.
+// ═══════════════════════════════════════════════════════════════════════════
+function evMigrateLisbonChamp(){
+  if(!Array.isArray(S.upcoming)) return;
+  const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+  const p=(S.players||[]).find(q=>norm(q.name)==='antonio afonso'); if(!p) return;
+  if(evTodayISO()<'2026-12-21') return;
+  // he played it: in the field or in a day's draw
+  const played=ev=>(ev.players||[]).some(n=>norm(n)===norm(p.name))
+    ||[1,2].some(k=>{ try{ return evDraw(ev,k).groups.some(g=>(g.players||[]).includes(p.id)); }catch(e){ return false; } });
+  const hit=S.upcoming.find(ev=>ev&&ev.date==='2026-12-20'&&evDays(ev)===2&&!ev.champ&&played(ev)
+    &&(/lisbo/i.test(ev.name||'')||['Montado','Quinta da Marinha'].includes(evResolve(evCourses(ev)[0]))));
+  if(!hit) return;
+  const tournaments=(S.tournaments||[]).map(t=>{
+    if(!t||t.ev!==hit.id) return t;
+    const entries=(t.entries||[]).map(e=>e.playerId===p.id?{...e,score:1}:(e.score===1?{...e,score:2}:e));
+    return {...t,winnerId:p.id,entries};
+  });
+  upd({...S,tournaments,upcoming:S.upcoming.map(ev=>ev===hit?{...ev,champ:{id:p.id,by:'agreement',at:Date.now()}}:ev)});
+  EV_RES={};
+}
 
 // ═══════════════════════════════════════════════════════════════════════════
 // REVAMP · STAGE 1 — navigation shell (new look only; no engine code below)
 // Club 2.1: five rooms — Home · League · Money · Me on the bar, and the green Play.
 // No menu: everything has a labelled home in one of the five (see rooms.js).
 // ═══════════════════════════════════════════════════════════════════════════
-const UI_BUILD='C-20261219-a · Club 3 · Lisbon Open day 1 at Montado';
+const UI_BUILD='C-20261222-a · Club 3 · the Lisbon Open: day by day, and its champion';
 var UI_MENU=false, UI_FROM='home', UI_ME=null, UI_PID_LAST=null;
 try{ UI_ME=CLUB_GET('club_me_v1')||null; }catch(e){ UI_ME=null; }
 V='home';   // the app now opens on Home
@@ -8574,7 +8635,7 @@ function renderRoundList(p,s){
   const maxPos=Math.max(0,...Object.values(winPos));
   const issueIdx=Object.keys(issues).map(Number);
   let h='';
-  if(issueIdx.length)h+=`<div class="ui-alert red"><b>${issueIdx.length} round${issueIdx.length>1?'s':''} excluded</b> · ${issueIdx.length>1?'they cannot':'it cannot'} be right as recorded, so ${issueIdx.length>1?'they are':'it is'} left out rather than distorting the index. Tap to fix.
+  if(issueIdx.length)h+=`<div class="ui-alert red"><b>${issueIdx.length} round${issueIdx.length>1?'s':''} excluded</b> · ${issueIdx.length>1?'they cannot':'it cannot'} be right as recorded, so ${issueIdx.length>1?'they are':'it is'} left out rather than distorting the index. Tap the round marked ! to fix it.
     ${issueIdx.map(i=>{const x=p.scores[i];return `<div class="ui-alert-i"><b>${x.course} · ${x.tee} · ${x.holes||'?'} · ${x.score}</b> — ${issues[i]}</div>`;}).join('')}</div>`;
   if(!scoresAllDated(p.scores)){
     const nd=p.scores.filter(x=>!x.date||isNaN(new Date(x.date).getTime())).length;
@@ -8585,52 +8646,58 @@ function renderRoundList(p,s){
   [...orderScores(p.scores)].reverse().forEach(entry=>{
     const s2=entry.s, oi=entry.i, c=findCourse(S.courses,s2);
     const d=c?calcDiff(s2.score,c.rating,c.slope):null;
-    const cfg=cfgOf(s2,c),is9=isNineCfg(cfg),isO=OPEN_SCORE&&OPEN_SCORE.pid===p.id&&OPEN_SCORE.idx===oi;
+    const cfg=cfgOf(s2,c);
     const isCounting=s.countingIdx&&s.countingIdx.has(oi);
     const m=s.meta&&s.meta[oi];
     const bad=!c||issues[oi];
     const cfgL=cfg==='18'?'18':cfg==='F9'?'front 9':cfg==='L9'?'back 9':cfg==='L9x2'?'back 9 ×2':cfg==='F9x2'?'front 9 ×2':cfg;
     const eff=m&&m.eighteenhDiff!=null?m.eighteenhDiff:d;
-    h+=`<button class="ui-hrow${isCounting?' cnt':''}${bad?' bad':''}${isO?' open':''}" onclick="TSC('${p.id}',${oi})">
+    // C-20261220-a: a round opens as its own page (round_page.js), never unfolded in the list
+    h+=`<button class="ui-hrow${isCounting?' cnt':''}${bad?' bad':''}" onclick="UI_RD_GO('${p.id}',${oi})">
       <span class="ui-hpos">${bad?'!':winPos[oi]||''}</span>
       <span class="ui-row-t">${uiShort(s2.course)} · ${cfgL}<small>${s2.date?uiDay(s2.date):'no date'}${s2.tee?' · '+s2.tee:''}${winPos[oi]&&winPos[oi]===maxPos&&maxPos>=20?' · <em>drops out next</em>':''}${bad&&!issues[oi]?' · not counting':''}</small></span>
       <span class="ui-hsc">${s2.gross!=null?s2.gross:s2.score}${s2.gross!=null&&s2.gross!==s2.score?`<i class="ui-hadj">${s2.score} adj</i>`:''}</span>
       <span class="ui-hdf">${bad?'–':eff!=null?eff.toFixed(1):'—'}</span>
     </button>`;
-    if(isO){
-      let breakdown='';
-      if(is9&&m&&m.is9){
-        if(m.pendingConversion){
-          breakdown=`<div class="ui-bd"><b>Initial index period — pending conversion</b>
-            <p>Under WHS the expected-score conversion starts once 54 holes are posted. This nine becomes an 18-hole differential when the first index is set.</p>
-            <div class="ui-bdr"><span>9-hole differential (stored)</span><span>${m.ninehDiff.toFixed(1)}</span></div></div>`;
-        }else{
-          breakdown=`<div class="ui-bd"><b>${m.retroactivelyConverted?'First index set — converted retroactively':'WHS 9-hole → 18-hole conversion'}</b>
-            <div class="ui-bdr"><span>9-hole differential</span><span>${m.ninehDiff.toFixed(1)}</span></div>
-            <div class="ui-bdr"><span>Expected for the missing nine<small>index ${m.hiAtTime.toFixed(1)} × 0.52 + 1.2</small></span><span>${m.expected.toFixed(1)}</span></div>
-            <div class="ui-bdr tot"><span>18-hole differential${isCounting?' · counting':''}</span><span>${m.eighteenhDiff.toFixed(1)}</span></div></div>`;
-        }
-      }
-      h+=`<div class="ui-hdet">
-        ${bad&&issues[oi]?`<div class="ui-alert red" style="margin:0 0 10px">${issues[oi]}</div>`:''}
-        ${uiRoundScores(p,oi,eff,bad)}
-        <div class="ui-hgrid">
-          <div><span>Course</span><b>${s2.course}${s2.tee?' · '+s2.tee:''}</b></div>
-          <div><span>Rating / slope</span><b class="ui-mono">${c?c.rating.toFixed(1)+' / '+c.slope:'—'}</b></div>
-          <div><span>Holes</span><b>${is9?'9-hole':'18-hole'}</b></div>
-          <div><span>Date played</span><b>${s2.date?fmtDate(s2.date):'—'}</b></div>
-        </div>
-        ${breakdown}
-        ${isCounting&&!(is9&&m&&m.is9)?`<div class="ui-cnt">Counting toward the index</div>`:''}
-        <div class="ui-hact">
-          ${s2.rid?`<button class="ui-btn ui-btn-g ui-btn-sm" onclick="event.stopPropagation();UI_CARD('${s2.rid}')">See the scorecard</button>`:''}
-          <button class="ui-btn ui-btn-w ui-btn-sm" onclick="event.stopPropagation();ES('${p.id}',${oi})">${uiSvg('pen')}Edit</button>
-          <button class="ui-btn ui-btn-sm ui-btn-red" onclick="event.stopPropagation();DS('${p.id}',${oi})">Delete</button>
-        </div>
-      </div>`;
-    }
   });
   return h+`</div>`;
+}
+
+// What a round says about itself: the four numbers, where and when, the 9-hole conversion and
+// whether it counts. Was the unfolded row in the list; since C-20261220-a it is the round's page.
+function uiRoundDetail(p,oi,s){
+  s=s||uiCalcHI(p);
+  const issues=s.issues||{}, s2=p.scores[oi], c=findCourse(S.courses,s2);
+  const d=c?calcDiff(s2.score,c.rating,c.slope):null;
+  const cfg=cfgOf(s2,c),is9=isNineCfg(cfg);
+  const isCounting=s.countingIdx&&s.countingIdx.has(oi);
+  const m=s.meta&&s.meta[oi];
+  const bad=!c||issues[oi];
+  const eff=m&&m.eighteenhDiff!=null?m.eighteenhDiff:d;
+  let breakdown='';
+  if(is9&&m&&m.is9){
+    if(m.pendingConversion){
+      breakdown=`<div class="ui-bd"><b>Initial index period — pending conversion</b>
+        <p>Under WHS the expected-score conversion starts once 54 holes are posted. This nine becomes an 18-hole differential when the first index is set.</p>
+        <div class="ui-bdr"><span>9-hole differential (stored)</span><span>${m.ninehDiff.toFixed(1)}</span></div></div>`;
+    }else{
+      breakdown=`<div class="ui-bd"><b>${m.retroactivelyConverted?'First index set — converted retroactively':'WHS 9-hole → 18-hole conversion'}</b>
+        <div class="ui-bdr"><span>9-hole differential</span><span>${m.ninehDiff.toFixed(1)}</span></div>
+        <div class="ui-bdr"><span>Expected for the missing nine<small>index ${m.hiAtTime.toFixed(1)} × 0.52 + 1.2</small></span><span>${m.expected.toFixed(1)}</span></div>
+        <div class="ui-bdr tot"><span>18-hole differential${isCounting?' · counting':''}</span><span>${m.eighteenhDiff.toFixed(1)}</span></div></div>`;
+    }
+  }
+  return `<div class="ui-hdet ui-rd-det">
+    ${bad&&issues[oi]?`<div class="ui-alert red" style="margin:0 0 10px">${issues[oi]}</div>`:''}
+    ${bad&&!issues[oi]?`<div class="ui-alert red" style="margin:0 0 10px">The course and tee aren’t in the club’s list, so this round can’t count. Tap ··· above to edit it and pick the course.</div>`:''}
+    ${uiRoundScores(p,oi,eff,bad)}
+    <div class="ui-hgrid">
+      <div><span>Rating / slope</span><b class="ui-mono">${c?c.rating.toFixed(1)+' / '+c.slope:'—'}</b></div>
+      <div><span>Holes</span><b>${is9?'9-hole':'18-hole'}</b></div>
+    </div>
+    ${breakdown}
+    ${isCounting&&!(is9&&m&&m.is9)?`<div class="ui-cnt">Counting toward the index</div>`:''}
+  </div>`;
 }
 
 // The four numbers a golfer asks about a round: what I shot, what that was net,
@@ -10390,7 +10457,7 @@ function uiPastCard(it){
   const me=B.find(x=>x.id===UI_ME);
   const netS=x=>{ let n=0; for(let h=1;h<=r.holes;h++) if(lpHasScore(r.scores,h,x.id)) n+=r.scores[h][x.id]-lpStrokes(x.ch,r.siArr[h-1],r.holes); return n; };
   const scr=r.game&&r.game.fmt==='scramble';
-  return `<button class="ui-pcard" onclick="LB_PAST('${it.rid}')">
+  return `<button class="ui-pcard" onclick="UI_RD_CARD('${it.rid}')">
     <span class="ui-pcard-h"><span class="ui-row-t">${uiShort(r.course)} · ${r.tee}<small>${uiWeekday(r.date)} · ${r.holes} holes${game?' · '+game:''}</small></span>
       ${me&&!scr?`<span class="ui-pcard-me"><b>${netS(me)}</b><small>your net</small></span>`:''}</span>
     <span class="ui-pcard-p">${scr?'<span>Scramble · one card a team</span>':B.map(x=>`<span${x.id===UI_ME?' class="me"':''}>${x.name.split(' ')[0]} <b>${x.gross}</b> · net ${netS(x)}</span>`).join('')}</span>
@@ -10563,7 +10630,7 @@ function uiPlayerOverview(p){
   const meP=UI_MEP()&&!mine?S.players.find(o=>o.id===UI_ME):null;
   const vs=meP?uiH2H(meP,p):null;
   h+=`<div class="ui-list" style="margin-top:14px">
-    <button class="ui-row" onclick="UI_PASTGO('${p.id}')"><span class="ui-row-t">All ${fn} rounds<small>${uiPl((p.scores||[]).length,'round')} · tap one for the card</small></span>${uiSvg('chev','ui-chev')}</button>
+    <button class="ui-row" onclick="UI_PASTGO('${p.id}')"><span class="ui-row-t">All ${fn} rounds<small>${uiPl((p.scores||[]).length,'round')}</small></span>${uiSvg('chev','ui-chev')}</button>
     ${vs&&vs.rows.length?`<button class="ui-row" onclick="UI_H2HGO('${UI_ME}')"><span class="ui-row-t">You v ${uiName(p)}<small>${uiPl(vs.rows.length,'round')} together</small></span><span class="ui-h2hs"><b>${vs.w}</b>–<b>${vs.l}</b>${vs.d?'–'+vs.d:''}</span>${uiSvg('chev','ui-chev')}</button>`:''}
   </div>`;
   return h;
@@ -10588,11 +10655,11 @@ window.UI_H2HW=id=>{ UI_H2HWHO=id; render(); };
 window.UI_H2HGO=id=>{ UI_H2HWHO=id; UI_TO('league','h2h'); };
 window.UI_PASTW=id=>{ UI_PAST=id||null; UI_PASTN=30; OPEN_SCORE=null; render(); };
 window.UI_PASTMORE=()=>{ UI_PASTN+=30; render(); };
-// A player's record in Play ▸ Past, with one round already open.
+// A player's record in Rounds. With a round named, that round opens as its own page
+// (round_page.js) over wherever you are, with "‹ back" to it (C-20261220-a).
 window.UI_PASTGO=(pid,idx)=>{
+  if(idx!=null) return UI_RD_GO(pid,+idx);
   UI_PAST=pid; UI_TO('play','past');
-  if(idx!=null){ OPEN_SCORE={pid,idx:+idx}; render();
-    setTimeout(()=>{ try{ const e=document.querySelector('.ui-hrow.open'); if(e) e.scrollIntoView({block:'center'}); }catch(err){} },40); }
 };
 // A finished card, from anywhere: the money ledger, a player's round.
 window.UI_CARD=rid=>{
@@ -10796,7 +10863,7 @@ window.UI_AWY=y=>{ UI_AWYEAR=+y; render(); };
 // worked out from the rounds themselves (live ones from liverounds, finished ones
 // from roundhistory), so it can never disagree with a card.
 // ═══════════════════════════════════════════════════════════════════════════
-var EV_LIVE=null, EV_HIST=null, EV_AT=0, EV_HAT=0, EV_SIG='', EV_LIVEIDS='', EV_ROWS={}, EV_EDIT=null, EV_ON=null, EV_DAY=null, EV_G=null, EV_C=null;
+var EV_LIVE=null, EV_HIST=null, EV_AT=0, EV_HAT=0, EV_SIG='', EV_LIVEIDS='', EV_ROWS={}, EV_EDIT=null, EV_ON=null, EV_DAY=null, EV_G=null, EV_C=null, EV_VIEW=0;
 
 // ── the event's days and courses ───────────────────────────────────────────
 function evCourses(ev){ return String((ev&&ev.course)||'').split(/\s*[,\n]\s*/).map(s=>s.trim()).filter(Boolean); }
@@ -10925,6 +10992,16 @@ function evBoard(ev,fmt){
   });
   return {rows,cur,days,rounds};
 }
+// positions down a sorted list: equal values share one, with a T (off = places already taken above)
+function evPos(rows,v,off){
+  let pos=0;
+  rows.forEach((x,i)=>{
+    const k=v(x); if(k==null){ x.pos='–'; return; }
+    if(i===0||k!==v(rows[i-1])) pos=i+1;
+    const tie=rows.some((y,j)=>j!==i&&v(y)===k);
+    x.pos=(tie?'T':'')+(pos+off);
+  });
+}
 function evVal(fmt,o){
   if(fmt==='stb') return String(o.stb);
   return lbSigned(fmt==='net'?o.net:o.gross);
@@ -10966,7 +11043,7 @@ setInterval(()=>{ if(document.visibilityState==='hidden') return;
 
 // ── the event page (Rounds ▸ the event) ────────────────────────────────────
 function renderEventPage(ev){
-  if(EV_ON!==ev.id){ EV_ON=ev.id; EV_SIG=''; EV_ROWS={}; evPoll(true); } else evPoll();
+  if(EV_ON!==ev.id){ EV_ON=ev.id; EV_SIG=''; EV_ROWS={}; EV_VIEW=0; evPoll(true); } else evPoll();
   const fmt=lbFmt(), today=evDayOf(ev,evTodayISO()), B=evBoard(ev,fmt), n=B.days;
   if(!EV_DAY||EV_DAY>n) EV_DAY=today||1;
   let h=EV_FROM==='records'?uiBack("UI_GO('league','honours');UI_HON_O('tournaments')",'Records'):uiBack("UI_GO('rounds')",'Rounds');
@@ -11026,24 +11103,58 @@ function renderEventPage(ev){
   h+=signup
     ?`<div class="ui-lbl ui-lbl-act ev-fieldhd"><span>The field · ${(ev.players||[]).length} in</span>${meP?`<button class="ui-btn ui-btn-sm ${inIt?'ui-btn-w':'ui-btn-g'}" onclick="UI_EVENT_IN('${ev.id}')">${inIt?'You’re in':'I’m in'}</button>`:''}</div>`
     :`<div class="ui-lbl">${started?(B.rounds.some(r=>!r.done)?'Leaderboard · live':'Leaderboard'):'The field'}</div>`;
+  const two=n>1;
+  // Total, or one day on its own (C-20261222-a): jump between them like GameBook's R1 · R2 · Total
+  const view=two&&started&&EV_VIEW>=1&&EV_VIEW<=n?EV_VIEW:0;
+  if(two&&started) h+=`<div class="lb-seg ev-seg ev-vseg" role="tablist" aria-label="Which day">${[0,...Array.from({length:n},(_,i)=>i+1)].map(k=>
+    `<button role="tab" aria-selected="${k===view}" class="${k===view?'on':''}" onclick="EV_V(${k})">${k?'Day '+k:'Total'}</button>`).join('')}</div>`;
   if(started) h+=`<div class="lb-seg ev-seg" role="tablist">${['stb','net','gross'].map(f=>
     `<button role="tab" aria-selected="${f===fmt}" class="${f===fmt?'on':''}" onclick="EV_F('${f}')">${LB_FMTN[f]}</button>`).join('')}</div>`;
-  const two=n>1;
+  const dv=d=>fmt==='stb'?-d.x.stb:fmt==='net'?d.x.netToPar:d.x.toPar;
+  let rows=B.rows;
+  if(view){
+    // one day: everyone with a card that day, ranked on that day alone
+    rows=B.rows.filter(x=>x.days[view]&&x.days[view].x.thru).map(x=>({...x,td:x.days[view]}));
+    rows.sort((a,b)=>dv(a.td)-dv(b.td)||b.td.x.thru-a.td.x.thru||a.name.localeCompare(b.name));
+    evPos(rows,x=>dv(x.td),0);
+  } else if(F&&F.champs.length===1&&fmt===F.w.fmt&&!F.w.day){
+    // over: the champion heads the board (countback or the players' word); a tie behind is for second
+    const ch=rows.find(x=>x.key===F.champs[0].key);
+    if(ch&&ch.tot.thru){ const rest=rows.filter(x=>x!==ch); rows=[ch,...rest]; ch.pos='1';
+      evPos(rest,x=>x.tot.thru?(fmt==='stb'?-x.tot.stb:fmt==='net'?x.tot.net:x.tot.gross):null,1); }
+  }
+  // columns: one day → Thru and that day; over → each day and the total; live → Thru, today, total
+  const percol=!view&&two&&F&&n<=4;
   h+=`<div class="ui-list ev-board">`;
-  if(started) h+=`<div class="ev-hd"><span>${two?'':''}</span><span class="ev-c">Thru</span>${two?`<span class="ev-c">${F?'Day '+B.cur:'Today'}</span>`:''}<span class="ev-c ev-t">${two?'Total':fmt==='stb'?'Pts':'Score'}</span></div>`;
-  h+=B.rows.map(x=>{
+  if(started){
+    const vc=view&&evCourseOf(ev,view);
+    h+=view?`<div class="ev-hd"><span>${vc||''}${vc?' · ':''}${uiWeekday(evDate(ev,view))}</span><span class="ev-c">Thru</span><span class="ev-c ev-t">${fmt==='stb'?'Pts':'Score'}</span></div>`
+      :percol?`<div class="ev-hd"><span></span>${Array.from({length:n},(_,i)=>`<span class="ev-c ev-dc">Day ${i+1}</span>`).join('')}<span class="ev-c ev-t">Total</span></div>`
+      :`<div class="ev-hd"><span></span><span class="ev-c">Thru</span>${two?`<span class="ev-c">${F?'Day '+B.cur:'Today'}</span>`:''}<span class="ev-c ev-t">${two?'Total':fmt==='stb'?'Pts':'Score'}</span></div>`;
+  }
+  h+=rows.map(x=>{
     const open=!!EV_ROWS[x.key], me=x.id&&x.id===UI_ME;
-    // under the name: the other days' scores, and who they're out with today
-    const dl=[]; for(let k=1;k<=n;k++){ const d=x.days[k]; if(d&&d.x.thru&&k!==B.cur) dl.push(`Day ${k} ${evDayVal(fmt,d)}${fmt==='stb'?' pts':''}`); }
     const pals=x.td?x.td.r.players.filter(q=>q.id!==x.td.x.id).map(q=>q.name.split(' ')[0]):[];
-    if(pals.length) dl.push('with '+gmList(pals));
-    const sub=x.tot.thru?(dl.join(' · ')||(x.td?'':'')):(x.guest?'guest · not started':'not started');
+    let sub;
+    if(view) sub=pals.length?'with '+gmList(pals):'';
+    else if(percol) sub='';
+    else {
+      // under the name: the other days' scores, and who they're out with today
+      const dl=[]; for(let k=1;k<=n;k++){ const d=x.days[k]; if(d&&d.x.thru&&k!==B.cur) dl.push(`Day ${k} ${evDayVal(fmt,d)}${fmt==='stb'?' pts':''}`); }
+      if(pals.length) dl.push('with '+gmList(pals));
+      sub=x.tot.thru?dl.join(' · '):(x.guest?'guest · not started':'not started');
+    }
+    const cols=!started?'':view
+      ?`<span class="ev-c ev-th">${evThru(x)}</span><span class="ev-c ev-t lb-v">${evDayVal(fmt,x.td)}</span>`
+      :percol
+      ?Array.from({length:n},(_,i)=>{ const d=x.days[i+1]; return `<span class="ev-c ev-dc">${d&&d.x.thru?evDayVal(fmt,d):'–'}</span>`; }).join('')+`<span class="ev-c ev-t lb-v">${x.tot.thru?evVal(fmt,x.tot):'–'}</span>`
+      :`<span class="ev-c ev-th">${evThru(x)}</span>${two?`<span class="ev-c ev-td">${x.td&&x.td.x.thru?evDayVal(fmt,x.td):'–'}</span>`:''}<span class="ev-c ev-t lb-v">${x.tot.thru?evVal(fmt,x.tot):'–'}</span>`;
     return `<button class="lb-row ev-row${open?' open':''}${me?' me':''}${x.pos==='1'||x.pos==='T1'?' lead':''}" onclick="EV_R('${x.key.replace(/'/g,"\\'")}')" aria-expanded="${open}"${x.tot.thru?'':' disabled'}>
       <span class="lb-p">${x.pos}</span>
-      <span class="lb-n">${x.name}${x.guest?' <i class="lb-g">guest</i>':''}<small>${sub}</small></span>
-      ${started?`<span class="ev-c ev-th">${evThru(x)}</span>${two?`<span class="ev-c ev-td">${x.td&&x.td.x.thru?evDayVal(fmt,x.td):'–'}</span>`:''}<span class="ev-c ev-t lb-v">${x.tot.thru?evVal(fmt,x.tot):'–'}</span>`:''}
-    </button>${open?evCards(x,n):''}`;
-  }).join('')||`<div class="ui-crempty">Nobody has said they’re in yet.</div>`;
+      <span class="lb-n">${x.name}${x.guest?' <i class="lb-g">guest</i>':''}${sub?`<small>${sub}</small>`:''}</span>
+      ${cols}
+    </button>${open?evCards(x,n,view):''}`;
+  }).join('')||(view?`<div class="ui-crempty">No cards for day ${view} yet.</div>`:`<div class="ui-crempty">Nobody has said they’re in yet.</div>`);
   h+=`</div>`;
   // predictions: what anyone has picked, and a quiet way to add yours before it starts
   const preds=ev.predictions&&Object.keys(ev.predictions).length?ev.predictions:null;
@@ -11051,7 +11162,7 @@ function renderEventPage(ev){
     const pl=S.players.find(p=>p.id===pid);
     return `<div class="ui-evpredrow"><span>${pl?pl.name.split(' ')[0]:'?'}</span><b>${pred.pick}${pred.bet?' · €'+pred.bet:''}</b></div>`;}).join('')}</div>`;
   if(signup) h+=`<button class="ui-link ev-predict" onclick="SET_PRED('${ev.id}')">${preds?'Add or change a prediction':'Predict the winner'}</button>`;
-  h+=`<p class="lb-note">${started?(fmt==='stb'?'Stableford points':fmt==='net'?'Net against par':'Shots against par')+(fmt==='gross'?'':' off each day’s course handicap')+(two?', both days added together':'')+'. Tap a name for their card. ':''}`
+  h+=`<p class="lb-note">${started?(fmt==='stb'?'Stableford points':fmt==='net'?'Net against par':'Shots against par')+(fmt==='gross'?'':' off each day’s course handicap')+(view?`, day ${view} on its own`:two?(n===2?', both days added together':', every day added together'):'')+'. Tap a name for their card. ':''}`
     +`Each group scores itself on its own phone — a round on ${n>1?'the day’s course, on its day,':'this course, on the day,'} joins the board by itself.</p>`;
   if(started&&!F) h+=evDrawSection(ev,EV_DAY,B);
   if(F) h+=evResultFoot(ev,F);
@@ -11059,10 +11170,10 @@ function renderEventPage(ev){
   return h;
 }
 // A golfer's cards, a day each, the same GameBook card as everywhere else.
-function evCards(x,n){
+function evCards(x,n,only){
   let h='';
   for(let k=1;k<=n;k++){
-    const d=x.days[k]; if(!d) continue;
+    const d=x.days[k]; if(!d||(only&&k!==only)) continue;
     const r=d.r;
     h+=`<div class="ev-dh">${n>1?`Day ${k} · `:''}${r.course} · ${r.tee}${d.done?'':` · thru ${d.x.thru}`}</div>`+lbCard(r,d.x,'ev');
   }
@@ -11072,6 +11183,7 @@ function evCards(x,n){
 // ── handlers ───────────────────────────────────────────────────────────────
 window.UI_EVGO=id=>{ if(typeof LB_X==='function'&&LB_OPEN){ LB_OPEN=null; } UI_GO('rounds','ev:'+id); EV_FROM=null; };
 window.EV_F=f=>{ LRFMT=f; render(); };
+window.EV_V=k=>{ EV_VIEW=k; render(); };
 window.EV_R=k=>{ EV_ROWS[k]=!EV_ROWS[k]; render(); };
 // Score my group: New round with today's course already picked and you ticked in.
 window.EV_SCORE=id=>{
@@ -11122,9 +11234,14 @@ window.SU=()=>{
     });
     win.draw=draw;
   }
+  // the champion, if the players agreed one other than the rule's (C-20261222-a)
+  const che=document.getElementById('uch'); let chg=false;
+  if(che&&ed){ const v=che.value, was=(ed.champ&&ed.champ.id)||'';
+    if(v!==was){ win.champ=v?{id:v,at:Date.now()}:{rule:true,at:Date.now()}; chg=true; } }
   EV_RES={}; EV_FMTSET=null;
   if(ed) upd({...S,upcoming:S.upcoming.map(u=>u.id===ed.id?{...u,name,date,course,notes,players,...win}:u)});
   else upd({...S,upcoming:[...S.upcoming,{id:uid(),name,date,course,notes,players,...win}]});
+  if(chg){ try{ evMoneySync(evById(ed.id)); }catch(e){} }
   EV_EDIT=null; MOD=null; render();
 };
 
@@ -11364,7 +11481,8 @@ function evIsDone(ev,B){
 
 // The final order by the event's rule. Only golfers with a finished card for every
 // counting day can win; members only (a guest can play, not lift the trophy).
-function evFinal(ev){
+function evFinal(ev,opt){
+  opt=opt||{};
   const w=evWin(ev), B=evBoard(ev,w.fmt), n=B.days, done=evIsDone(ev,B);
   const days=w.day?[w.day]:Array.from({length:n},(_,i)=>i+1);
   const rows=B.rows.map(x=>{
@@ -11388,8 +11506,17 @@ function evFinal(ev){
     }
     top=lead;
   }
-  const champs=top.filter(x=>x.id);
-  return {w,B,done,rows,champs,how,days};
+  let champs=top.filter(x=>x.id), agreed=false;
+  // The players' word (C-20261222-a): ev.champ={id} crowns that member instead of the rule
+  // (a tie settled between them rather than on countback). It holds only while he has a
+  // finished card for every counting day; {rule:true} hands it back to the rule.
+  const C=!opt.rule&&ev.champ&&ev.champ.id, pick=C&&rows.find(x=>x.id===C);
+  if(pick&&!(champs.length===1&&champs[0]===pick)){
+    const level=rows.filter(x=>x!==pick&&x.val===pick.val);
+    how=level.length?`level with ${gmList(level.map(x=>cbFirst(x.name)))}, champion by agreement`:'champion by agreement';
+    champs=[pick]; agreed=true;
+  }
+  return {w,B,done,rows,champs,how,days,agreed};
 }
 function evScoreTxt(fmt,t){ return fmt==='stb'?`${t.stb} pts`:lbSigned(fmt==='net'?t.net:t.gross); }
 
@@ -11489,6 +11616,12 @@ window.EV_OPEN=id=>{ UI_GO('rounds','ev:'+id); EV_FROM='records'; render(); try{
 // with everyone who played and the champion, then the usual Record winnings sheet.
 window.EV_MONEY=id=>{
   const ev=evById(id); if(!ev) return;
+  const rec=evMoneySync(ev,true);
+  PURSE_TID=rec.id; MOD='purse-edit'; render();
+};
+// The event's money row, brought up to date with the result (or made, when make is set).
+// Also run when the champion is changed on the event, so the row never names the old one.
+function evMoneySync(ev,make){
   const F=evFinal(ev);
   // score = finishing position (1 = champion): the original loader fills a missing winner with the
   // lowest score, so points must never be stored here (C-20261123-c)
@@ -11497,11 +11630,11 @@ window.EV_MONEY=id=>{
     return {playerId:x.id,playerName:x.name,score:i<0?order.length+1:(F.champs.includes(order[i])?1:i+1)}; });
   const winnerId=F.done&&F.champs.length?F.champs[0].id:null;
   const m=evMoneyRec(ev);
-  let rec;
+  let rec=null;
   if(m){ rec={...m,name:ev.name,date:ev.date,entries,winnerId}; upd({...S,tournaments:S.tournaments.map(t=>t.id===m.id?rec:t)}); }
-  else { rec={id:uid(),ev:ev.id,name:ev.name,date:ev.date,entries,winnerId,prize:0}; upd({...S,tournaments:[...S.tournaments,rec]}); }
-  PURSE_TID=rec.id; MOD='purse-edit'; render();
-};
+  else if(make){ rec={id:uid(),ev:ev.id,name:ev.name,date:ev.date,entries,winnerId,prize:0}; upd({...S,tournaments:[...S.tournaments,rec]}); }
+  return rec;
+}
 
 // ── the scoring cap, set on the event (C-20261123-a) ───────────────────────
 // The same caps as New round (games.js gmCapFor): the + stops at each golfer's cap and the
@@ -11829,6 +11962,127 @@ function wrSign(p,mine){
   return uiSign(`WR_O('${p.id}')`,`<span class="ui-sk">${WR_YEAR} in golf</span>${mine?'Your':uiName(p)+'’s'} ${WR_YEAR}, Wrapped`,
     `${d.R.length} rounds · ${d.holes} holes${chg!=null?` · ${chg<=0?'−':'+'}${Math.abs(chg).toFixed(1)} on the index`:''}`,'Open','wr-sign');
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// A ROUND IS ITS OWN PAGE (C-20261220-a)
+// Tapping a round anywhere (Home's last five, a player's page, Rounds, Money) opens that
+// round as a page, with "‹ back" to exactly where you were (same place, same scroll).
+// A round posted by hand: its four numbers, where and when, whether it counts. A round
+// played on the app: the same, then everyone's card. Edit and Delete sit behind ··· on the
+// page. Before, a tap jumped you to Rounds ▸ that player, scrolled the list, and unfolded the
+// row with See the scorecard / Edit / Delete; the card itself was one more tap, in a sheet.
+// Nothing stored changes: Edit is the same form, Delete writes what DS wrote.
+// ═══════════════════════════════════════════════════════════════════════════
+var UI_RD=null;        // {pid, idx, n, sig, rid, back, y}  — the round page, when open
+var UI_RDMENU=false;   // the ··· sheet
+
+function uiRdSig(s){ return s?[s.course,s.tee||'',s.date||'',s.score,s.gross!=null?s.gross:'',s.holes||'',s.rid||''].join('|'):''; }
+// where "‹ back" goes, in words: the place (or the player's page) the round was opened from
+function uiRdBackLabel(){
+  if(PID&&!UI_SPOST){ const p=S.players.find(x=>x.id===PID); if(p) return p.id===UI_ME?'You':uiName(p); }
+  if(V==='rounds'&&String(UI_ROOMTAB.rounds||'').startsWith('ev:')) return 'The event';
+  return {home:'Home',rounds:'Rounds',league:'League',money:'Money',play:'Live rounds',me:'Settings'}[V]||'Back';
+}
+function uiRdOpen(o){
+  if(MOD==='playpick') MOD=null;
+  UI_RD={...o,back:uiRdBackLabel(),y:(window.scrollY||0)};
+  UI_RDMENU=false; LB_OPEN=null;
+  LB_PASTID=o.rid||null; LB_PROWS={};
+  // the card you came for is open already: the golfer's own, or yours on a group card
+  const who=o.pid||UI_ME; if(who) LB_PROWS[who]=true;
+  if(o.rid&&HIST===null) uiHistLoad();
+  render(); try{ window.scrollTo(0,0); }catch(e){}
+}
+// a round on someone's record (hand-posted or played on the app)
+window.UI_RD_GO=(pid,idx)=>{
+  const p=S.players.find(x=>x.id===pid), s=p&&p.scores?p.scores[+idx]:null; if(!s) return;
+  uiRdOpen({pid,idx:+idx,n:p.scores.length,sig:uiRdSig(s),rid:s.rid||null});
+};
+// a group card (Rounds ▸ Everyone, Money): the round, everyone on it
+window.UI_RD_CARD=rid=>{ if(rid) uiRdOpen({rid}); };
+window.UI_RD_X=()=>{
+  const y=UI_RD?UI_RD.y:0;
+  UI_RD=null; UI_RDMENU=false; LB_PASTID=null; LB_PROWS={};
+  render(); try{ window.scrollTo(0,y); }catch(e){}
+};
+window.UI_RDM=()=>{ UI_RDMENU=true; render(); };
+window.UI_RDM_X=()=>{ UI_RDMENU=false; render(); };
+window.UI_RD_EDIT=()=>{ const R=UI_RD; UI_RDMENU=false; if(R&&R.pid!=null) ES(R.pid,R.idx); };
+window.UI_RD_DEL=()=>{
+  const R=UI_RD; if(!R||R.pid==null) return;
+  const p=S.players.find(x=>x.id===R.pid), s=p&&p.scores[R.idx]; if(!s) return;
+  const whose=p.id===UI_ME?'your':uiName(p)+'’s';
+  if(!confirm(`Delete this round from ${whose} record?\n\n${uiShort(s.course)}${s.date?' · '+uiDay(s.date):''} · ${s.gross!=null?s.gross:s.score}\n\nThe index is worked out again without it.${s.rid?' The group’s card stays in Rounds.':''}`)) return;
+  UI_RDMENU=false; const idx=R.idx;
+  // the same write the old Delete made (DS), without its second question
+  UI_RD=null; LB_PASTID=null; LB_PROWS={};
+  upd({...S,players:S.players.map(q=>q.id===p.id?{...q,scores:q.scores.filter((_,i)=>i!==idx)}:q)});
+  render(); try{ window.scrollTo(0,R.y||0); }catch(e){}
+};
+
+// Which round is open, after a sync: same index while the record is the same length (an edit
+// keeps its place); otherwise find it again by what it says, or close the page if it's gone.
+function uiRdFind(p){
+  const R=UI_RD, L=(p.scores||[]).length;
+  if(L===R.n&&p.scores[R.idx]) return R.idx;
+  const i=(p.scores||[]).findIndex(s=>uiRdSig(s)===R.sig);
+  if(i<0) return null;
+  R.idx=i; R.n=L; return i;
+}
+function renderRoundPage(){
+  const R=UI_RD; let p=null,idx=null,s=null;
+  if(R.pid){
+    p=S.players.find(x=>x.id===R.pid); if(!p) return null;
+    idx=uiRdFind(p); if(idx==null) return null;
+    s=p.scores[idx]; R.sig=uiRdSig(s);
+    if((s.rid||null)!==LB_PASTID){ LB_PASTID=s.rid||null; R.rid=LB_PASTID; }
+  }
+  const rid=R.rid, r=rid?uiPastRec():null;
+  let h=uiBack('UI_RD_X()',R.back);
+  if(s){
+    const mine=p.id===UI_ME;
+    const key=[s.date?uiDay(s.date):'no date',s.tee||'',mine?'':uiName(p)].filter(Boolean).join(' · ');
+    h+=uiRoomHead(uiShort(s.course),key,`<button class="ui-ico" onclick="UI_RDM()" aria-label="Edit or delete this round">${uiSvg('more')}</button>`);
+    h+=uiRoundDetail(p,idx);
+  }else if(r){
+    h+=uiRoomHead(`${uiShort(r.course)}`,`${uiWeekday(r.date)} · ${r.tee} · ${r.holes} holes · ${uiPl(r.players.length,'player')}`);
+  }else{
+    h+=uiRoomHead('Scorecard','');
+  }
+  if(rid){
+    if(r) h+=`<div class="ui-lbl">${s?'The card':'Everyone’s card'}</div><div class="ui-rd-b" id="lbPastB">${lbPastBody(r)}</div>`;
+    else if(HIST===null||UI_HLOAD) h+=`<div class="ui-note ui-rd-note">Fetching the card…</div>`;
+    else h+=`<div class="ui-note ui-rd-note">That card isn’t in the round history.</div>`;
+  }
+  return h;
+}
+function renderRoundMenu(){
+  const R=UI_RD; if(!R||R.pid==null) return '';
+  const p=S.players.find(x=>x.id===R.pid); if(!p) return '';
+  const whose=p.id===UI_ME?'your':uiName(p)+'’s';
+  return `<div class="ov" onclick="if(event.target===this)UI_RDM_X()"><div class="mo ui-pick">
+    <div class="ui-pick-h">This round</div>
+    <button class="ui-pick-b" onclick="UI_RD_EDIT()"><span class="ui-pick-i">${uiSvg('pen')}</span>
+      <span class="ui-row-t">Edit the round<small>Course, tees, date or score.</small></span></button>
+    <button class="ui-pick-b" onclick="UI_RD_DEL()"><span class="ui-pick-i" style="color:var(--red)">${uiSvg('bin')}</span>
+      <span class="ui-row-t" style="color:var(--red)">Delete the round<small>Takes it off ${whose} record. You’re asked once more first.</small></span></button>
+    <button class="ui-link ui-pick-x" onclick="UI_RDM_X()">Cancel</button>
+  </div></div>`;
+}
+
+// Every older way in lands on the page: the old row toggle, the scorecard sheet, Money's card.
+window.TSC=(pid,idx)=>UI_RD_GO(pid,idx);
+window.LB_PAST=rid=>UI_RD_CARD(rid);
+window.UI_CARD=rid=>UI_RD_CARD(rid);
+// Going anywhere else closes the page.
+(function(){
+  const close=()=>{ if(UI_RD){ UI_RD=null; UI_RDMENU=false; LB_PASTID=null; LB_PROWS={}; } };
+  const _G=window.UI_GO; window.UI_GO=(v,t)=>{ close(); return _G(v,t); };
+  const _SV=window.SV; if(_SV) window.SV=v=>{ close(); return _SV(v); };
+  const _OP=window.OP; if(_OP) window.OP=(...a)=>{ close(); return _OP(...a); };
+  const _SM=window.UI_SETME; if(_SM) window.UI_SETME=id=>{ close(); return _SM(id); };
+  const _PL=window.UI_PLAY; if(_PL) window.UI_PLAY=()=>{ UI_RDMENU=false; return _PL(); };
+})();
 </script>
 </body>
 </html>
